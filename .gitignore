@@ -1,0 +1,9 @@
+data/
+.venv/
+duckdb_tmp/
+allsmoke/
+allsmoke_pkg/
+out/*.parquet
+out/review/review.html
+__pycache__/
+*.zip

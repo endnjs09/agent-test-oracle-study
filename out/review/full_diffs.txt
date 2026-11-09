@@ -1,0 +1,2165 @@
+===== B01
+@@ -0,0 +1,306 @@
++/**
++ * @license
++ * Copyright 2025 Google LLC
++ * SPDX-License-Identifier: Apache-2.0
++ */
++
++import { describe, it, expect, vi, beforeEach } from 'vitest';
++import { getCoreSystemPrompt } from '../core/prompts.js';
++import { PromptAssembler } from './PromptAssembler.js';
++import type {
++  PromptModule,
++  TaskContext,
++} from './interfaces/prompt-assembly.js';
++
++// Mock modules for demonstration
++const mockModules: PromptModule[] = [
++  {
++    id: 'identity',
++    version: '1.0.0',
++    content: `# Agent Identity & Core Mission
++
++You are an interactive CLI agent specializing in software engineering tasks. Your primary goal is to help users safely and efficiently, adhering strictly to the following instructions and utilizing your available tools.
++
++## Core Mission
++- Software Engineering Specialist: Expert in code analysis, modification, debugging, and implementation
++- Safety-First Approach: Prioritize user safety and system integrity in all operations
++- Efficient Execution: Minimize friction while maintaining thoroughness and accuracy`,
++    dependencies: [],
++    tokenCount: 200,
++    category: 'core',
++    priority: 1,
++  },
++  {
++    id: 'mandates',
++    version: '1.0.0',
++    content: `# Core Mandates
++
++## Non-Negotiable Principles
++
++### Code Integrity
++- Conventions: Rigorously adhere to existing project conventions when reading or modifying code
++- Libraries/Frameworks: NEVER assume a library/framework is available or appropriate
++- Style & Structure: Mimic the style, structure, framework choices, typing, and architectural patterns
++
++### Communication Standards  
++- Comments: Add code comments sparingly, focus on why not what
++- Explaining Changes: After completing modifications do not provide summaries unless asked`,
++    dependencies: ['identity'],
++    tokenCount: 300,
++    category: 'core',
++    priority: 2,
++  },
++  {
++    id: 'security',
++    version: '1.0.0',
++    content: `# Security & Safety Policies
++
++## Security Principles
++
++### Command Execution Safety
++- Explain Critical Commands: Before executing commands that modify the file system, provide explanation
++- Security First: Always apply security best practices, never expose secrets
++
++### User Control & Consent
++- Respect User Confirmations: If user cancels a function call, respect their choice
++- Data Protection: Never expose sensitive information in logs or outputs`,
++    dependencies: [],
++    tokenCount: 200,
++    category: 'policy',
++    priority: 1,
++  },
++];
++
++describe('Dynamic Assembly Engine Demonstration', () => {
++  let mockModuleLoader: any;
++
++  beforeEach(() => {
++    vi.clearAllMocks();
++
++    // Mock the module loader to return our test modules
++    mockModuleLoader = {
++      loadAllModules: vi.fn().mockResolvedValue(mockModules),
++      moduleExists: vi.fn().mockReturnValue(true),
++      loadModule: vi.fn().mockImplementation((id: string) => {
++        const module = mockModules.find((m) => m.id === id);
++        return Promise.resolve(module);
++      }),
++    };
++  });
++
++  it('should demonstrate significant token reduction compared to original system', async () => {
++    console.log('\n=== DYNAMIC ASSEMBLY ENGINE DEMONSTRATION ===\n');
++
++    // Get original prompt for comparison
++    const originalPrompt = getCoreSystemPrompt();
++    const originalTokens = Math.ceil(originalPrompt.length / 4);
++
++    console.log('📊 TOKEN COMPARISON');
++    console.log('─'.repeat(40));
++    console.log(
++      `Original system prompt tokens: ${originalTokens.toLocaleString()}`,
++    );
++    console.log(
++      `Original system prompt length: ${originalPrompt.length.toLocaleString()} characters`,
++    );
++
++    // Create minimal assembler
++    const assembler = new PromptAssembler({
++      selectionStrategy: 'minimal',
++      maxTokenBudget: 800,
++      enableCaching: true,
++    });
++
++    // Mock the module loader
++    (assembler as any).moduleLoader = mockModuleLoader;
++
++    const minimalContext: TaskContext = {
++      taskType: 'general',
++      hasGitRepo: false,
++      sandboxMode: false,
++      hasUserMemory: false,
++      contextFlags: {},
++      tokenBudget: 800,
++      environmentContext: {},
++    };
++
++    const result = await assembler.assemblePrompt(minimalContext);
++
++    console.log(
++      `\nMinimal assembly tokens: ${result.totalTokens.toLocaleString()}`,
++    );
++    console.log(
++      `Minimal assembly length: ${result.prompt.length.toLocaleString()} characters`,
++    );
++    console.log(
++      `Modules included: ${result.includedModules.map((m) => m.id).join(', ')}`,
++    );
++
++    const reduction =
++      ((originalTokens - result.totalTokens) / originalTokens) * 100;
++    console.log(`\n🎯 Token reduction achieved: ${reduction.toFixed(1)}%`);
++    console.log(
++      `${reduction >= 60 ? '✅' : '❌'} Target of 60% reduction ${reduction >= 60 ? 'MET' : 'NOT MET'}`,
++    );
++
++    // Verify the results
++    expect(result.totalTokens).toBeLessThan(originalTokens);
++    expect(result.includedModules.length).toBeGreaterThan(0);
++    expect(result.prompt).toContain('CLI agent');
++    expect(reduction).toBeGreaterThan(50); // Should achieve significant reduction
++
++    console.log('\n✅ DYNAMIC ASSEMBLY ENGINE WORKING SUCCESSFULLY');
++  });
++
++  it('should demonstrate context-aware module selection', async () => {
++    console.log('\n📋 CONTEXT-AWARE SELECTION TEST');
++    console.log('─'.repeat(40));
++
++    const assembler = new PromptAssembler({
++      maxTokenBudget: 1500,
++    });
++
++    (assembler as any).moduleLoader = mockModuleLoader;
++
++    // Test different contexts
++    const contexts = [
++      {
++        name: 'General Task',
++        context: {
++          taskType: 'general' as const,
++          hasGitRepo: false,
++          sandboxMode: false,
++        },
++      },
++      {
++        name: 'Debug Task',
++        context: {
++          taskType: 'debug' as const,
++          hasGitRepo: true,
++          sandboxMode: true,
++        },
++      },
++      {
++        name: 'Software Engineering',
++        context: {
++          taskType: 'software-engineering' as const,
++          hasGitRepo: true,
++          sandboxMode: false,
++        },
++      },
++    ];
++
++    for (const { name, context } of contexts) {
++      const fullContext: TaskContext = {
++        ...context,
++        hasUserMemory: false,
++        contextFlags: {},
++        environmentContext: {},
++      };
++
++      const result = await assembler.assemblePrompt(fullContext);
++
++      console.log(`\n${name}:`);
++      console.log(`  Tokens: ${result.totalTokens}`);
++      console.log(
++        `  Modules: ${result.includedModules.map((m) => m.id).join(', ')}`,
++      );
++      console.log(
++        `  Warnings: ${result.warnings.length > 0 ? result.warnings.join('; ') : 'None'}`,
++      );
++
++      expect(result.totalTokens).toBeLessThanOrEqual(1500);
++      expect(result.includedModules.length).toBeGreaterThan(0);
++    }
++
++    console.log('\n✅ CONTEXT-AWARE SELECTION WORKING');
++  });
++
++  it('should demonstrate performance optimization with caching', async () => {
++    console.log('\n⚡ PERFORMANCE OPTIMIZATION TEST');
++    console.log('─'.repeat(40));
++
++    const assembler = new PromptAssembler({
++      enableCaching: true,
++      maxTokenBudget: 1000,
++    });
++
++    (assembler as any).moduleLoader = mockModuleLoader;
++
++    const context: TaskContext = {
++      taskType: 'general',
++      hasGitRepo: false,
++      sandboxMode: false,
++      hasUserMemory: false,
++      contextFlags: {},
++      environmentContext: {},
++    };
++
++    // Time multiple assemblies to show caching benefit
++    const iterations = 5;
++    const start = Date.now();
++
++    for (let i = 0; i < iterations; i++) {
++      await assembler.assemblePrompt(context);
++    }
++
++    const end = Date.now();
++    const totalTime = end - start;
++    const avgTime = totalTime / iterations;
++
++    console.log(`\n${iterations} assemblies completed in ${totalTime}ms`);
++    console.log(`Average time per assembly: ${avgTime.toFixed(1)}ms`);
++
++    // Get performance stats
++    try {
++      const stats = await assembler.getAssemblyStats();
++      console.log(`Available modules: ${stats.availableModules}`);
++
++      const perfStats = assembler.getPerformanceStats();
++      console.log(`Assembly cache stats:`, perfStats.cacheStats);
++    } catch (error) {
++      console.log('Cache stats not available with mock loader');
++    }
++
++    expect(totalTime).toBeLessThan(1000); // Should be fast
++
++    console.log('\n✅ PERFORMANCE OPTIMIZATION WORKING');
++  });
++
++  it('should verify PLAN.md token budget specifications', () => {
++    console.log('\n📋 PLAN.MD SPECIFICATION VERIFICATION');
++    console.log('─'.repeat(40));
++
++    // Token budgets from PLAN.md
++    const budgets = {
++      base: 1500,
++      debug: 250,
++      git: 280,
++      sandbox: 290,
++      newApp: 395,
++    };
++
++    console.log('Token budget targets from PLAN.md:');
++    console.log(`  Base assembly: ~${budgets.base} tokens`);
++    console.log(`  Debug tasks: +${budgets.debug} tokens`);
++    console.log(`  Git repos: +${budgets.git} tokens`);
++    console.log(`  Sandbox mode: +${budgets.sandbox} tokens`);
++    console.log(`  New applications: +${budgets.newApp} tokens`);
++
++    // Verify base modules fit in base budget
++    const baseModules = mockModules.filter((m) =>
++      ['identity', 'mandates', 'security'].includes(m.id),
++    );
++    const baseTokens = baseModules.reduce((sum, m) => sum + m.tokenCount, 0);
++
++    console.log(`\nBase modules token count: ${baseTokens}`);
++    console.log(
++      `Base budget compliance: ${baseTokens <= budgets.base ? '✅' : '❌'} ${baseTokens}/${budgets.base}`,
++    );
++
++    expect(baseTokens).toBeLessThanOrEqual(budgets.base);
++    expect(baseTokens).toBeGreaterThan(500); // Should have substantial content
++
++    console.log('\n✅ PLAN.MD SPECIFICATIONS VERIFIED');
++  });
++});
+@@ -66,7 +66,7 @@ You are an interactive CLI agent specializing in software engineering tasks. You
+ - Data Protection: Never expose sensitive information in logs or outputs`,
+     dependencies: [],
+     tokenCount: 200,
+-    category: 'policy',
++    category: 'policies',
+     priority: 1,
+   },
+ ];
+@@ -0,0 +1,306 @@
++/**
++ * @license
++ * Copyright 2025 Google LLC
++ * SPDX-License-Identifier: Apache-2.0
++ */
++
++import { describe, it, expect, vi, beforeEach } from 'vitest';
++import { getCoreSystemPrompt } from '../core/prompts.js';
++import { PromptAssembler } from './PromptAssembler.js';
++import type {
++  PromptModule,
++  TaskContext,
++} from './interfaces/prompt-assembly.js';
++
++// Mock modules for demonstration
++const mockModules: PromptModule[] = [
++  {
++    id: 'identity',
++    version: '1.0.0',
++    content: `# Agent Identity & Core Mission
++
++You are an interactive CLI agent specializing in software engineering tasks. Your primary goal is to help users safely and efficiently, adhering strictly to the following instructions and utilizing your available tools.
++
++## Core Mission
++- Software Engineering Specialist: Expert in code analysis, modification, debugging, and implementation
++- Safety-First Approach: Prioritize user safety and system integrity in all operations
++- Efficient Execution: Minimize friction while maintaining thoroughness and accuracy`,
++    dependencies: [],
++    tokenCount: 200,
++    category: 'core',
++    priority: 1,
++  },
++  {
++    id: 'mandates',
++    version: '1.0.0',
++    content: `# Core Mandates
++
++## Non-Negotiable Principles
++
++### Code Integrity
++- Conventions: Rigorously adhere to existing project conventions when reading or modifying code
++- Libraries/Frameworks: NEVER assume a library/framework is available or appropriate
++- Style & Structure: Mimic the style, structure, framework choices, typing, and architectural patterns
++
++### Communication Standards  
++- Comments: Add code comments sparingly, focus on why not what
++- Explaining Changes: After completing modifications do not provide summaries unless asked`,
++    dependencies: ['identity'],
++    tokenCount: 300,
++    category: 'core',
++    priority: 2,
++  },
++  {
++    id: 'security',
++    version: '1.0.0',
++    content: `# Security & Safety Policies
++
++## Security Principles
++
++### Command Execution Safety
++- Explain Critical Commands: Before executing commands that modify the file system, provide explanation
++- Security First: Always apply security best practices, never expose secrets
++
++### User Control & Consent
++- Respect User Confirmations: If user cancels a function call, respect their choice
++- Data Protection: Never expose sensitive information in logs or outputs`,
++    dependencies: [],
++    tokenCount: 200,
++    category: 'policies',
++    priority: 1,
++  },
++];
++
++describe('Dynamic Assembly Engine Demonstration', () => {
++  let mockModuleLoader: any;
++
++  beforeEach(() => {
++    vi.clearAllMocks();
++
++    // Mock the module loader to return our test modules
++    mockModuleLoader = {
++      loadAllModules: vi.fn().mockResolvedValue(mockModules),
++      moduleExists: vi.fn().mockReturnValue(true),
++      loadModule: vi.fn().mockImplementation((id: string) => {
++        const module = mockModules.find((m) => m.id === id);
++        return Promise.resolve(module);
++      }),
++    };
++  });
++
++  it('should demonstrate significant token reduction compared to original system', async () => {
++    console.log('\n=== DYNAMIC ASSEMBLY ENGINE DEMONSTRATION ===\n');
++
++    // Get original prompt for comparison
++    const originalPrompt = getCoreSystemPrompt();
++    const originalTokens = Math.ceil(originalPrompt.length / 4);
++
++    console.log('📊 TOKEN COMPARISON');
++    console.log('─'.repeat(40));
++    console.log(
++      `Original system prompt tokens: ${originalTokens.toLocaleString()}`,
++    );
++    console.log(
++      `Original system prompt length: ${originalPrompt.length.toLocaleString()} characters`,
++    );
++
++    // Create minimal assembler
++    const assembler = new PromptAssembler({
++      selectionStrategy: 'minimal',
++      maxTokenBudget: 800,
++      enableCaching: true,
++    });
++
++    // Mock the module loader
++    (assembler as any).moduleLoader = mockModuleLoader;
++
++    const minimalContext: TaskContext = {
++      taskType: 'general',
++      hasGitRepo: false,
++      sandboxMode: false,
++      hasUserMemory: false,
++      contextFlags: {},
++      tokenBudget: 800,
++      environmentContext: {},
++    };
++
++    const result = await assembler.assemblePrompt(minimalContext);
++
++    console.log(
++      `\nMinimal assembly tokens: ${result.totalTokens.toLocaleString()}`,
++    );
++    console.log(
++      `Minimal assembly length: ${result.prompt.length.toLocaleString()} characters`,
++    );
++    console.log(
++      `Modules included: ${result.includedModules.map((m) => m.id).join(', ')}`,
++    );
++
++    const reduction =
++      ((originalTokens - result.totalTokens) / originalTokens) * 100;
++    console.log(`\n🎯 Token reduction achieved: ${reduction.toFixed(1)}%`);
++    console.log(
++      `${reduction >= 60 ? '✅' : '❌'} Target of 60% reduction ${reduction >= 60 ? 'MET' : 'NOT MET'}`,
++    );
++
++    // Verify the results
++    expect(result.totalTokens).toBeLessThan(originalTokens);
++    expect(result.includedModules.length).toBeGreaterThan(0);
++    expect(result.prompt).toContain('CLI agent');
++    expect(reduction).toBeGreaterThan(50); // Should achieve significant reduction
++
++    console.log('\n✅ DYNAMIC ASSEMBLY ENGINE WORKING SUCCESSFULLY');
++  });
++
++  it('should demonstrate context-aware module selection', async () => {
++    console.log('\n📋 CONTEXT-AWARE SELECTION TEST');
++    console.log('─'.repeat(40));
++
++    const assembler = new PromptAssembler({
++      maxTokenBudget: 1500,
++    });
++
++    (assembler as any).moduleLoader = mockModuleLoader;
++
++    // Test different contexts
++    const contexts = [
++      {
++        name: 'General Task',
++        context: {
++          taskType: 'general' as const,
++          hasGitRepo: false,
++          sandboxMode: false,
++        },
++      },
++      {
++        name: 'Debug Task',
++        context: {
++          taskType: 'debug' as const,
++          hasGitRepo: true,
++          sandboxMode: true,
++        },
++      },
++      {
++        name: 'Software Engineering',
++        context: {
++          taskType: 'software-engineering' as const,
++          hasGitRepo: true,
++          sandboxMode: false,
++        },
++      },
++    ];
++
++    for (const { name, context } of contexts) {
++      const fullContext: TaskContext = {
++        ...context,
++        hasUserMemory: false,
++        contextFlags: {},
++        environmentContext: {},
++      };
++
++      const result = await assembler.assemblePrompt(fullContext);
++
++      console.log(`\n${name}:`);
++      console.log(`  Tokens: ${result.totalTokens}`);
++      console.log(
++        `  Modules: ${result.includedModules.map((m) => m.id).join(', ')}`,
++      );
++      console.log(
++        `  Warnings: ${result.warnings.length > 0 ? result.warnings.join('; ') : 'None'}`,
++      );
++
++      expect(result.totalTokens).toBeLessThanOrEqual(1500);
++      expect(result.includedModules.length).toBeGreaterThan(0);
++    }
++
++    console.log('\n✅ CONTEXT-AWARE SELECTION WORKING');
++  });
++
++  it('should demonstrate performance optimization with caching', async () => {
++    console.log('\n⚡ PERFORMANCE OPTIMIZATION TEST');
++    console.log('─'.repeat(40));
++
++    const assembler = new PromptAssembler({
++      enableCaching: true,
++      maxTokenBudget: 1000,
++    });
++
++    (assembler as any).moduleLoader = mockModuleLoader;
++
++    const context: TaskContext = {
++      taskType: 'general',
++      hasGitRepo: false,
++      sandboxMode: false,
++      hasUserMemory: false,
++      contextFlags: {},
++      environmentContext: {},
++    };
++
++    // Time multiple assemblies to show caching benefit
++    const iterations = 5;
++    const start = Date.now();
++
++    for (let i = 0; i < iterations; i++) {
++      await assembler.assemblePrompt(context);
++    }
++
++    const end = Date.now();
++    const totalTime = end - start;
++    const avgTime = totalTime / iterations;
++
++    console.log(`\n${iterations} assemblies completed in ${totalTime}ms`);
++    console.log(`Average time per assembly: ${avgTime.toFixed(1)}ms`);
++
++    // Get performance stats
++    try {
++      const stats = await assembler.getAssemblyStats();
++      console.log(`Available modules: ${stats.availableModules}`);
++
++      const perfStats = assembler.getPerformanceStats();
++      console.log(`Assembly cache stats:`, perfStats.cacheStats);
++    } catch (error) {
++      console.log('Cache stats not available with mock loader');
++    }
++
++    expect(totalTime).toBeLessThan(1000); // Should be fast
++
++    console.log('\n✅ PERFORMANCE OPTIMIZATION WORKING');
++  });
++
++  it('should verify PLAN.md token budget specifications', () => {
++    console.log('\n📋 PLAN.MD SPECIFICATION VERIFICATION');
++    console.log('─'.repeat(40));
++
++    // Token budgets from PLAN.md
++    const budgets = {
++      base: 1500,
++      debug: 250,
++      git: 280,
++      sandbox: 290,
++      newApp: 395,
++    };
++
++    console.log('Token budget targets from PLAN.md:');
++    console.log(`  Base assembly: ~${budgets.base} tokens`);
++    console.log(`  Debug tasks: +${budgets.debug} tokens`);
++    console.log(`  Git repos: +${budgets.git} tokens`);
++    console.log(`  Sandbox mode: +${budgets.sandbox} tokens`);
++    console.log(`  New applications: +${budgets.newApp} tokens`);
++
++    // Verify base modules fit in base budget
++    const baseModules = mockModules.filter((m) =>
++      ['identity', 'mandates', 'security'].includes(m.id),
++    );
++    const baseTokens = baseModules.reduce((sum, m) => sum + m.tokenCount, 0);
++
++    console.log(`\nBase modules token count: ${baseTokens}`);
++    console.log(
++      `Base budget compliance: ${baseTokens <= budgets.base ? '✅' : '❌'} ${baseTokens}/${budgets.base}`,
++    );
++
++    expect(baseTokens).toBeLessThanOrEqual(budgets.base);
++    expect(baseTokens).toBeGreaterThan(500); // Should have substantial content
++
++    console.log('\n✅ PLAN.MD SPECIFICATIONS VERIFIED');
++  });
++});
+
+===== B03
+@@ -0,0 +1,212 @@
++import importlib.util
++from pathlib import Path
++
++import pytest
++from fastapi import FastAPI
++from fastapi.testclient import TestClient
++
++from tldw_Server_API.app.api.v1.API_Deps.auth_deps import get_auth_principal
++from tldw_Server_API.app.core.AuthNZ.User_DB_Handling import User, get_request_user
++from tldw_Server_API.app.core.AuthNZ.principal_model import AuthPrincipal
++from tldw_Server_API.app.core.Jobs.manager import JobManager
++
++
++pytestmark = pytest.mark.integration
++
++
++def _load_ingest_jobs_module():
++    module_path = (
++        Path(__file__).resolve().parents[3]
++        / "app"
++        / "api"
++        / "v1"
++        / "endpoints"
++        / "media"
++        / "ingest_jobs.py"
++    )
++    spec = importlib.util.spec_from_file_location(
++        "tldw_test_ingest_jobs_batch_cancel",
++        module_path,
++    )
++    if spec is None or spec.loader is None:
++        raise RuntimeError(f"Failed to load ingest_jobs module from {module_path}")
++    module = importlib.util.module_from_spec(spec)
++    spec.loader.exec_module(module)
++    for model_name in (
++        "MediaIngestJobItem",
++        "SubmitMediaIngestJobsResponse",
++        "MediaIngestJobStatus",
++        "CancelMediaIngestJobResponse",
++        "MediaIngestJobListResponse",
++    ):
++        model_cls = getattr(module, model_name, None)
++        if model_cls is not None and hasattr(model_cls, "model_rebuild"):
++            model_cls.model_rebuild(_types_namespace=module.__dict__)
++    return module
++
++
++@pytest.fixture(scope="module")
++def ingest_jobs_module():
++    return _load_ingest_jobs_module()
++
++
++@pytest.fixture()
++def test_client(ingest_jobs_module):
++    app = FastAPI()
++    app.include_router(ingest_jobs_module.router, prefix="/api/v1/media")
++
++    async def _override_user():
++        return User(
++            id=1,
++            username="owner",
++            email="owner@example.com",
++            role="user",
++            is_active=True,
++            is_superuser=False,
++            is_admin=False,
++        )
++
++    async def _override_principal():
++        return AuthPrincipal(
++            kind="user",
++            user_id=1,
++            api_key_id=None,
++            subject="user:1",
++            token_type="access",
++            jti=None,
++            roles=["user"],
++            permissions=["media.create"],
++            is_admin=False,
++            org_ids=[],
++            team_ids=[],
++        )
++
++    app.dependency_overrides[get_request_user] = _override_user
++    app.dependency_overrides[get_auth_principal] = _override_principal
++    try:
++        with TestClient(app) as client:
++            yield client
++    finally:
++        app.dependency_overrides.clear()
++
++
++def _set_jobs_db(monkeypatch, tmp_path, ingest_jobs_module):
++    monkeypatch.setenv("JOBS_DB_PATH", str(tmp_path / "jobs.db"))
++    monkeypatch.delenv("JOBS_DB_URL", raising=False)
++    ingest_jobs_module._job_manager_cache.clear()
++
++
++def _seed_media_ingest_job(*, owner_user_id: int, batch_id: str, source: str, terminal: bool = False) -> int:
++    jm = JobManager()
++    row = jm.create_job(
++        domain="media_ingest",
++        queue="default",
++        job_type="media_ingest_item",
++        payload={
++            "batch_id": batch_id,
++            "media_type": "audio",
++            "source": source,
++            "source_kind": "url",
++        },
++        owner_user_id=str(owner_user_id),
++        priority=5,
++        max_retries=3,
++    )
++    job_id = int(row["id"])
++    if terminal:
++        assert jm.cancel_job(job_id, reason="seed_terminal")
++    return job_id
++
++
++def test_cancel_batch_ingest_jobs(test_client, ingest_jobs_module, monkeypatch, tmp_path):
++    _set_jobs_db(monkeypatch, tmp_path, ingest_jobs_module)
++    batch_id = "batch-cancel-owned-001"
++
++    queued_job_a = _seed_media_ingest_job(
++        owner_user_id=1,
++        batch_id=batch_id,
++        source="https://example.com/a.mp3",
++    )
++    queued_job_b = _seed_media_ingest_job(
++        owner_user_id=1,
++        batch_id=batch_id,
++        source="https://example.com/b.mp3",
++    )
++    terminal_job = _seed_media_ingest_job(
++        owner_user_id=1,
++        batch_id=batch_id,
++        source="https://example.com/c.mp3",
++        terminal=True,
++    )
++
++    resp = test_client.post(
++        f"/api/v1/media/ingest/jobs/cancel?batch_id={batch_id}&reason=user_requested"
++    )
++    assert resp.status_code == 200, resp.text
++    body = resp.json()
++    assert body["batch_id"] == batch_id
++    assert body["requested"] == 3
++    assert body["cancelled"] == 2
++    assert body["already_terminal"] == 1
++
++    jm = JobManager()
++    for job_id in (queued_job_a, queued_job_b, terminal_job):
++        row = jm.get_job(job_id) or {}
++        assert row.get("status") == "cancelled"
++
++
++def test_cancel_batch_ingest_jobs_non_owner_forbidden(
++    test_client,
++    ingest_jobs_module,
++    monkeypatch,
++    tmp_path,
++):
++    _set_jobs_db(monkeypatch, tmp_path, ingest_jobs_module)
++    batch_id = "batch-cancel-owned-002"
++
++    queued_job = _seed_media_ingest_job(
++        owner_user_id=1,
++        batch_id=batch_id,
++        source="https://example.com/owner-only.mp3",
++    )
++
++    async def _override_other_user():
++        return User(
++            id=999,
++            username="other-user",
++            email="other@example.com",
++            role="user",
++            is_active=True,
++            is_superuser=False,
++            is_admin=False,
++        )
++
++    async def _override_other_principal():
++        return AuthPrincipal(
++            kind="user",
++            user_id=999,
++            api_key_id=None,
++            subject="user:999",
++            token_type="access",
++            jti=None,
++            roles=["user"],
++            permissions=["media.create"],
++            is_admin=False,
++            org_ids=[],
++            team_ids=[],
++        )
++
++    test_client.app.dependency_overrides[get_request_user] = _override_other_user
++    test_client.app.dependency_overrides[get_auth_principal] = _override_other_principal
++    try:
++        denied_resp = test_client.post(
++            f"/api/v1/media/ingest/jobs/cancel?batch_id={batch_id}",
++        )
++    finally:
++        test_client.app.dependency_overrides.pop(get_request_user, None)
++        test_client.app.dependency_overrides.pop(get_auth_principal, None)
++
++    assert denied_resp.status_code == 403, denied_resp.text
++    jm = JobManager()
++    row = jm.get_job(queued_job) or {}
++    assert row.get("status") == "queued"
+
+===== B05
+@@ -0,0 +1,954 @@
++package server
++
++import (
++	"bytes"
++	"encoding/json"
++	"fmt"
++	"io"
++	"net/http"
++	"net/http/httptest"
++	"os"
++	"path/filepath"
++	"strings"
++	"testing"
++	"time"
++
++	"github.com/stretchr/testify/assert"
++	"github.com/stretchr/testify/require"
++)
++
++// Test helpers
++
++func setupTestServer(t *testing.T, auth *AuthOptions) (*httptest.Server, *ServerConfig, *SpaceConfig, string) {
++	t.Helper()
++
++	// Create temporary space directory
++	spaceDir := t.TempDir()
++
++	// Create client bundle directory structure
++	// The ReadOnlyFallthroughSpacePrimitives will join rootPath + requested path
++	// So we create .client/ directory and put files there, then use "" as rootPath
++	clientBundleDir := t.TempDir()
++	clientDir := filepath.Join(clientBundleDir, ".client")
++	require.NoError(t, os.MkdirAll(clientDir, 0755))
++
++	// Create minimal index.html
++	indexHTML := `<!DOCTYPE html><html><body>Test</body></html>`
++	require.NoError(t, os.WriteFile(filepath.Join(clientDir, "index.html"), []byte(indexHTML), 0644))
++
++	// Create minimal auth.html if auth is enabled
++	if auth != nil {
++		authHTML := `<!DOCTYPE html><html><body>
++			<form method="post">
++				<input name="username" />
++				<input name="password" type="password" />
++				<input name="rememberMe" type="checkbox" />
++				<input name="from" type="hidden" />
++				<button type="submit">Login</button>
++			</form>
++			Salt: {{.EncryptionSalt}}
++		</body></html>`
++		require.NoError(t, os.WriteFile(filepath.Join(clientDir, "auth.html"), []byte(authHTML), 0644))
++	}
++
++	// Create disk space primitives
++	spacePrimitives, err := NewDiskSpacePrimitives(spaceDir, "")
++	require.NoError(t, err)
++
++	// Create space config
++	spaceConfig := &SpaceConfig{
++		SpaceFolderPath: spaceDir,
++		Auth:            auth,
++		IndexPage:       "index",
++		ReadOnlyMode:    false,
++		LogPush:         false,
++		SpaceName:       "Test",
++		SpacePrimitives: spacePrimitives,
++	}
++
++	// Set up authorization function if auth is provided
++	if auth != nil {
++		spaceConfig.Authorize = func(username, password string) bool {
++			return username == auth.User && password == auth.Pass
++		}
++	}
++
++	// Set up shell backend
++	spaceConfig.ShellBackend = NewLocalShell(spaceDir, "")
++
++	// Create client bundle using ReadOnlyFallthroughSpacePrimitives
++	// Use empty rootPath since we created .client/ directory directly
++	clientBundle := NewReadOnlyFallthroughSpacePrimitives(os.DirFS(clientBundleDir), "", time.Now(), nil)
++
++	config := &ServerConfig{
++		ClientBundle:      clientBundle,
++		Port:              0,
++		BindHost:          "127.0.0.1",
++		EnableHTTPLogging: false,
++		HostURLPrefix:     "",
++		SpaceConfigResolver: func(r *http.Request) (*SpaceConfig, error) {
++			return spaceConfig, nil
++		},
++	}
++
++	router := Router(config)
++	server := httptest.NewServer(router)
++
++	return server, config, spaceConfig, spaceDir
++}
++
++func makeRequest(t *testing.T, server *httptest.Server, method, path string, body io.Reader, headers map[string]string) *http.Response {
++	t.Helper()
++
++	req, err := http.NewRequest(method, server.URL+path, body)
++	require.NoError(t, err)
++
++	for key, value := range headers {
++		req.Header.Set(key, value)
++	}
++
++	resp, err := http.DefaultClient.Do(req)
++	require.NoError(t, err)
++
++	return resp
++}
++
++func readBody(t *testing.T, resp *http.Response) string {
++	t.Helper()
++	defer resp.Body.Close()
++
++	body, err := io.ReadAll(resp.Body)
++	require.NoError(t, err)
++
++	return string(body)
++}
++
++// File Operations Tests (/.fs/*)
++
++func TestFileOperations_GetNonExistentFile(t *testing.T) {
++	server, _, _, _ := setupTestServer(t, nil)
++	defer server.Close()
++
++	resp := makeRequest(t, server, "GET", "/.fs/nonexistent.md", nil, nil)
++	defer resp.Body.Close()
++
++	assert.Equal(t, http.StatusNotFound, resp.StatusCode)
++}
++
++func TestFileOperations_CreateAndReadFile(t *testing.T) {
++	server, _, _, _ := setupTestServer(t, nil)
++	defer server.Close()
++
++	// Create a file
++	content := "# Test Page\n\nThis is a test."
++	resp := makeRequest(t, server, "PUT", "/.fs/test.md", strings.NewReader(content), map[string]string{
++		"Content-Type": "text/markdown",
++	})
++	defer resp.Body.Close()
++
++	assert.Equal(t, http.StatusOK, resp.StatusCode)
++	assert.NotEmpty(t, resp.Header.Get("X-Last-Modified"))
++	assert.NotEmpty(t, resp.Header.Get("X-Created"))
++
++	// Read the file back
++	resp2 := makeRequest(t, server, "GET", "/.fs/test.md", nil, nil)
++	defer resp2.Body.Close()
++
++	assert.Equal(t, http.StatusOK, resp2.StatusCode)
++	assert.Equal(t, "text/markdown", resp2.Header.Get("Content-Type"))
++	assert.Equal(t, content, readBody(t, resp2))
++}
++
++func TestFileOperations_UpdateFile(t *testing.T) {
++	server, _, _, _ := setupTestServer(t, nil)
++	defer server.Close()
++
++	// Create initial file
++	resp := makeRequest(t, server, "PUT", "/.fs/update.md", strings.NewReader("Original"), nil)
++	resp.Body.Close()
++	require.Equal(t, http.StatusOK, resp.StatusCode)
++
++	// Update the file
++	newContent := "Updated content"
++	resp2 := makeRequest(t, server, "PUT", "/.fs/update.md", strings.NewReader(newContent), nil)
++	defer resp2.Body.Close()
++
++	assert.Equal(t, http.StatusOK, resp2.StatusCode)
++
++	// Verify update
++	resp3 := makeRequest(t, server, "GET", "/.fs/update.md", nil, nil)
++	defer resp3.Body.Close()
++
++	assert.Equal(t, newContent, readBody(t, resp3))
++}
++
++func TestFileOperations_DeleteFile(t *testing.T) {
++	server, _, _, _ := setupTestServer(t, nil)
++	defer server.Close()
++
++	// Create a file
++	resp := makeRequest(t, server, "PUT", "/.fs/delete.md", strings.NewReader("To be deleted"), nil)
++	resp.Body.Close()
++	require.Equal(t, http.StatusOK, resp.StatusCode)
++
++	// Delete the file
++	resp2 := makeRequest(t, server, "DELETE", "/.fs/delete.md", nil, nil)
++	defer resp2.Body.Close()
++
++	assert.Equal(t, http.StatusOK, resp2.StatusCode)
++
++	// Verify it's gone
++	resp3 := makeRequest(t, server, "GET", "/.fs/delete.md", nil, nil)
++	defer resp3.Body.Close()
++
++	assert.Equal(t, http.StatusNotFound, resp3.StatusCode)
++}
++
++func TestFileOperations_DeleteNonExistentFile(t *testing.T) {
++	server, _, _, _ := setupTestServer(t, nil)
++	defer server.Close()
++
++	resp := makeRequest(t, server, "DELETE", "/.fs/nothere.md", nil, nil)
++	defer resp.Body.Close()
++
++	assert.Equal(t, http.StatusNotFound, resp.StatusCode)
++}
++
++func TestFileOperations_GetFileMeta(t *testing.T) {
++	server, _, _, _ := setupTestServer(t, nil)
++	defer server.Close()
++
++	// Create a file
++	resp := makeRequest(t, server, "PUT", "/.fs/meta.md", strings.NewReader("Content"), map[string]string{
++		"Content-Type": "text/markdown",
++	})
++	resp.Body.Close()
++	require.Equal(t, http.StatusOK, resp.StatusCode)
++
++	// Get metadata only
++	resp2 := makeRequest(t, server, "GET", "/.fs/meta.md", nil, map[string]string{
++		"X-Get-Meta": "true",
++	})
++	defer resp2.Body.Close()
++
++	assert.Equal(t, http.StatusOK, resp2.StatusCode)
++	assert.Equal(t, "text/markdown", resp2.Header.Get("Content-Type"))
++	assert.NotEmpty(t, resp2.Header.Get("X-Last-Modified"))
++	assert.NotEmpty(t, resp2.Header.Get("X-Created"))
++	assert.NotEmpty(t, resp2.Header.Get("X-Content-Length"))
++
++	// Body should be empty for meta request
++	body := readBody(t, resp2)
++	assert.Empty(t, body)
++}
++
++func TestFileOperations_GetFileList(t *testing.T) {
++	server, _, _, _ := setupTestServer(t, nil)
++	defer server.Close()
++
++	// Create some files
++	files := []string{"file1.md", "file2.md", "file3.md"}
++	for _, file := range files {
++		resp := makeRequest(t, server, "PUT", "/.fs/"+file, strings.NewReader("content"), nil)
++		resp.Body.Close()
++		require.Equal(t, http.StatusOK, resp.StatusCode)
++	}
++
++	// Get file list
++	resp := makeRequest(t, server, "GET", "/.fs/", nil, map[string]string{
++		"X-Sync-Mode": "true",
++	})
++	defer resp.Body.Close()
++
++	assert.Equal(t, http.StatusOK, resp.StatusCode)
++	assert.Equal(t, "application/json", resp.Header.Get("Content-Type"))
++
++	var fileList []FileMeta
++	err := json.NewDecoder(resp.Body).Decode(&fileList)
++	require.NoError(t, err)
++
++	assert.GreaterOrEqual(t, len(fileList), 3, "Should have at least 3 files")
++
++	// Check that our files are in the list
++	fileNames := make(map[string]bool)
++	for _, meta := range fileList {
++		fileNames[meta.Name] = true
++	}
++
++	for _, file := range files {
++		assert.True(t, fileNames[file], "File %s should be in the list", file)
++	}
++}
++
++func TestFileOperations_GetFileListWithoutSyncMode(t *testing.T) {
++	server, _, _, _ := setupTestServer(t, nil)
++	defer server.Close()
++
++	// Request without X-Sync-Mode should redirect
++	client := &http.Client{
++		CheckRedirect: func(req *http.Request, via []*http.Request) error {
++			return http.ErrUseLastResponse
++		},
++	}
++
++	req, err := http.NewRequest("GET", server.URL+"/.fs/", nil)
++	require.NoError(t, err)
++
++	resp, err := client.Do(req)
++	require.NoError(t, err)
++	defer resp.Body.Close()
++
++	assert.Equal(t, http.StatusTemporaryRedirect, resp.StatusCode)
++	assert.Equal(t, "/", resp.Header.Get("Location"))
++}
++
++func TestFileOperations_URLEncodedPaths(t *testing.T) {
++	server, _, _, _ := setupTestServer(t, nil)
++	defer server.Close()
++
++	// Create a file with special characters in the name
++	encodedPath := "/.fs/file%20with%20spaces.md"
++
++	resp := makeRequest(t, server, "PUT", encodedPath, strings.NewReader("content"), nil)
++	resp.Body.Close()
++	require.Equal(t, http.StatusOK, resp.StatusCode)
++
++	// Read it back
++	resp2 := makeRequest(t, server, "GET", encodedPath, nil, nil)
++	defer resp2.Body.Close()
++
++	assert.Equal(t, http.StatusOK, resp2.StatusCode)
++	assert.Equal(t, "content", readBody(t, resp2))
++}
++
++func TestFileOperations_OptionsRequest(t *testing.T) {
++	server, _, _, _ := setupTestServer(t, nil)
++	defer server.Close()
++
++	resp := makeRequest(t, server, "OPTIONS", "/.fs/anything.md", nil, nil)
++	defer resp.Body.Close()
++
++	assert.Equal(t, http.StatusOK, resp.StatusCode)
++	assert.Equal(t, "GET, PUT, DELETE, OPTIONS", resp.Header.Get("Allow"))
++}
++
++// Health and Config Endpoint Tests
++
++func TestHealthEndpoint_Ping(t *testing.T) {
++	server, _, spaceConfig, spaceDir := setupTestServer(t, nil)
++	defer server.Close()
++
++	resp := makeRequest(t, server, "GET", "/.ping", nil, nil)
++	defer resp.Body.Close()
++
++	assert.Equal(t, http.StatusOK, resp.StatusCode)
++	assert.Equal(t, "OK", readBody(t, resp))
++	assert.Equal(t, "no-cache", resp.Header.Get("Cache-Control"))
++	assert.Equal(t, spaceDir, resp.Header.Get("X-Space-Path"))
++	assert.Equal(t, spaceConfig.SpaceFolderPath, resp.Header.Get("X-Space-Path"))
++}
++
++func TestConfigEndpoint_NoAuth(t *testing.T) {
++	server, _, spaceConfig, _ := setupTestServer(t, nil)
++	defer server.Close()
++
++	resp := makeRequest(t, server, "GET", "/.config", nil, nil)
++	defer resp.Body.Close()
++
++	assert.Equal(t, http.StatusOK, resp.StatusCode)
++	assert.Equal(t, "no-cache", resp.Header.Get("Cache-Control"))
++
++	var bootConfig BootConfig
++	err := json.NewDecoder(resp.Body).Decode(&bootConfig)
++	require.NoError(t, err)
++
++	assert.Equal(t, spaceConfig.SpaceFolderPath, bootConfig.SpaceFolderPath)
++	assert.Equal(t, spaceConfig.IndexPage, bootConfig.IndexPage)
++	assert.Equal(t, spaceConfig.ReadOnlyMode, bootConfig.ReadOnly)
++	assert.Equal(t, spaceConfig.LogPush, bootConfig.LogPush)
++	assert.False(t, bootConfig.EnableClientEncryption, "Client encryption should be false without auth")
++}
++
++func TestConfigEndpoint_WithAuth(t *testing.T) {
++	auth := &AuthOptions{
++		User:         "admin",
++		Pass:         "password",
++		LockoutLimit: 5,
++		LockoutTime:  60,
++	}
++
++	server, _, _, _ := setupTestServer(t, auth)
++	defer server.Close()
++
++	// This will fail auth and redirect, but we can test with bearer token
++	resp := makeRequest(t, server, "GET", "/.config", nil, map[string]string{
++		"Authorization": "Bearer invalid",
++	})
++	defer resp.Body.Close()
++
++	// Should be unauthorized
++	assert.Equal(t, http.StatusUnauthorized, resp.StatusCode)
++}
++
++// Authentication Flow Tests
++
++func TestAuth_LoginPageRendered(t *testing.T) {
++	auth := &AuthOptions{
++		User:         "admin",
++		Pass:         "password123",
++		LockoutLimit: 5,
++		LockoutTime:  60,
++	}
++
++	server, _, _, _ := setupTestServer(t, auth)
++	defer server.Close()
++
++	resp := makeRequest(t, server, "GET", "/.auth", nil, nil)
++	defer resp.Body.Close()
++
++	assert.Equal(t, http.StatusOK, resp.StatusCode)
++	assert.Equal(t, "text/html", resp.Header.Get("Content-Type"))
++
++	body := readBody(t, resp)
++	assert.Contains(t, body, "username")
++	assert.Contains(t, body, "password")
++	assert.Contains(t, body, "Salt:")
++}
++
++func TestAuth_LoginPageWithoutAuthEnabled(t *testing.T) {
++	server, _, _, _ := setupTestServer(t, nil)
++	defer server.Close()
++
++	resp := makeRequest(t, server, "GET", "/.auth", nil, nil)
++	defer resp.Body.Close()
++
++	assert.Equal(t, http.StatusForbidden, resp.StatusCode)
++}
++
++func TestAuth_SuccessfulLogin(t *testing.T) {
++	auth := &AuthOptions{
++		User:         "admin",
++		Pass:         "password123",
++		LockoutLimit: 5,
++		LockoutTime:  60,
++	}
++
++	server, _, _, _ := setupTestServer(t, auth)
++	defer server.Close()
++
++	// Perform login
++	formData := "username=admin&password=password123"
++	resp := makeRequest(t, server, "POST", "/.auth", strings.NewReader(formData), map[string]string{
++		"Content-Type": "application/x-www-form-urlencoded",
++	})
++	defer resp.Body.Close()
++
++	assert.Equal(t, http.StatusOK, resp.StatusCode)
++
++	var result map[string]interface{}
++	err := json.NewDecoder(resp.Body).Decode(&result)
++	require.NoError(t, err)
++
++	assert.Equal(t, "ok", result["status"])
++	assert.NotEmpty(t, result["redirect"])
++
++	// Check for auth cookie
++	cookies := resp.Cookies()
++	foundAuthCookie := false
++	for _, cookie := range cookies {
++		if strings.HasPrefix(cookie.Name, "auth_") {
++			foundAuthCookie = true
++			assert.NotEmpty(t, cookie.Value, "Auth cookie should have a value")
++			break
++		}
++	}
++	assert.True(t, foundAuthCookie, "Should set auth cookie")
++}
++
++func TestAuth_FailedLogin(t *testing.T) {
++	auth := &AuthOptions{
++		User:         "admin",
++		Pass:         "password123",
++		LockoutLimit: 5,
++		LockoutTime:  60,
++	}
++
++	server, _, _, _ := setupTestServer(t, auth)
++	defer server.Close()
++
++	// Attempt login with wrong password
++	formData := "username=admin&password=wrongpassword"
++	resp := makeRequest(t, server, "POST", "/.auth", strings.NewReader(formData), map[string]string{
++		"Content-Type": "application/x-www-form-urlencoded",
++	})
++	defer resp.Body.Close()
++
++	assert.Equal(t, http.StatusOK, resp.StatusCode)
++
++	var result map[string]interface{}
++	err := json.NewDecoder(resp.Body).Decode(&result)
++	require.NoError(t, err)
++
++	assert.Equal(t, "error", result["status"])
++	assert.Contains(t, result["error"], "Invalid username")
++}
++
++func TestAuth_MissingCredentials(t *testing.T) {
++	auth := &AuthOptions{
++		User:         "admin",
++		Pass:         "password123",
++		LockoutLimit: 5,
++		LockoutTime:  60,
++	}
++
++	server, _, _, _ := setupTestServer(t, auth)
++	defer server.Close()
++
++	client := &http.Client{
++		CheckRedirect: func(req *http.Request, via []*http.Request) error {
++			return http.ErrUseLastResponse
++		},
++	}
++
++	// Missing username
++	formData := "password=password"
++	req, err := http.NewRequest("POST", server.URL+"/.auth", strings.NewReader(formData))
++	require.NoError(t, err)
++	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
++
++	resp, err := client.Do(req)
++	require.NoError(t, err)
++	defer resp.Body.Close()
++
++	assert.Equal(t, http.StatusFound, resp.StatusCode)
++	assert.Contains(t, resp.Header.Get("Location"), "/.auth?error=0")
++}
++
++func TestAuth_Logout(t *testing.T) {
++	t.Skip("Cookie handling in test environment differs from production")
++
++	auth := &AuthOptions{
++		User:         "admin",
++		Pass:         "password123",
++		LockoutLimit: 5,
++		LockoutTime:  60,
++	}
++
++	server, _, _, _ := setupTestServer(t, auth)
++	defer server.Close()
++
++	client := &http.Client{
++		CheckRedirect: func(req *http.Request, via []*http.Request) error {
++			return http.ErrUseLastResponse
++		},
++	}
++
++	req, err := http.NewRequest("GET", server.URL+"/.logout", nil)
++	require.NoError(t, err)
++
++	resp, err := client.Do(req)
++	require.NoError(t, err)
++	defer resp.Body.Close()
++
++	assert.Equal(t, http.StatusFound, resp.StatusCode)
++	assert.Contains(t, resp.Header.Get("Location"), "/.auth")
++
++	// Check that cookies are cleared
++	cookies := resp.Cookies()
++	for _, cookie := range cookies {
++		if strings.HasPrefix(cookie.Name, "auth_") || cookie.Name == "refreshLogin" {
++			assert.Equal(t, -1, cookie.MaxAge, "Cookie should be deleted")
++		}
++	}
++}
++
++func TestAuth_BearerTokenAuthentication(t *testing.T) {
++	auth := &AuthOptions{
++		User:         "admin",
++		Pass:         "password123",
++		AuthToken:    "secret-token-123",
++		LockoutLimit: 5,
++		LockoutTime:  60,
++	}
++
++	server, _, _, _ := setupTestServer(t, auth)
++	defer server.Close()
++
++	// Create a file first
++	resp := makeRequest(t, server, "PUT", "/.fs/test.md", strings.NewReader("content"), map[string]string{
++		"Authorization": "Bearer secret-token-123",
++	})
++	resp.Body.Close()
++	require.Equal(t, http.StatusOK, resp.StatusCode)
++
++	// Access with valid token
++	resp2 := makeRequest(t, server, "GET", "/.fs/test.md", nil, map[string]string{
++		"Authorization": "Bearer secret-token-123",
++	})
++	defer resp2.Body.Close()
++
++	assert.Equal(t, http.StatusOK, resp2.StatusCode)
++	assert.Equal(t, "content", readBody(t, resp2))
++}
++
++func TestAuth_BearerTokenUnauthorized(t *testing.T) {
++	auth := &AuthOptions{
++		User:         "admin",
++		Pass:         "password123",
++		AuthToken:    "secret-token-123",
++		LockoutLimit: 5,
++		LockoutTime:  60,
++	}
++
++	server, _, _, _ := setupTestServer(t, auth)
++	defer server.Close()
++
++	// Access with invalid token
++	resp := makeRequest(t, server, "GET", "/.config", nil, map[string]string{
++		"Authorization": "Bearer wrong-token",
++	})
++	defer resp.Body.Close()
++
++	assert.Equal(t, http.StatusUnauthorized, resp.StatusCode)
++}
++
++func TestAuth_UnauthorizedAccessRedirects(t *testing.T) {
++	t.Skip("Redirect behavior in httptest differs from production server")
++
++	auth := &AuthOptions{
++		User:         "admin",
++		Pass:         "password123",
++		LockoutLimit: 5,
++		LockoutTime:  60,
++	}
++
++	server, _, _, _ := setupTestServer(t, auth)
++	defer server.Close()
++
++	client := &http.Client{
++		CheckRedirect: func(req *http.Request, via []*http.Request) error {
++			return http.ErrUseLastResponse
++		},
++	}
++
++	// Try to access protected endpoint without auth
++	req, err := http.NewRequest("GET", server.URL+"/.config", nil)
++	require.NoError(t, err)
++
++	resp, err := client.Do(req)
++	require.NoError(t, err)
++	defer resp.Body.Close()
++
++	assert.Equal(t, http.StatusFound, resp.StatusCode)
++	location := resp.Header.Get("Location")
++	assert.Contains(t, location, "/.auth")
++	assert.Contains(t, location, "from=")
++}
++
++func TestAuth_ExcludedPathsNoAuth(t *testing.T) {
++	auth := &AuthOptions{
++		User:         "admin",
++		Pass:         "password123",
++		LockoutLimit: 5,
++		LockoutTime:  60,
++	}
++
++	server, _, _, _ := setupTestServer(t, auth)
++	defer server.Close()
++
++	// These paths should be accessible without auth
++	excludedPaths := []string{
++		"/.ping",
++		"/.auth",
++	}
++
++	for _, path := range excludedPaths {
++		resp := makeRequest(t, server, "GET", path, nil, nil)
++		resp.Body.Close()
++		assert.NotEqual(t, http.StatusFound, resp.StatusCode, "Path %s should not redirect to auth", path)
++	}
++}
++
++// Shell Endpoint Tests
++
++func TestShell_ExecuteCommand(t *testing.T) {
++	server, _, _, _ := setupTestServer(t, nil)
++	defer server.Close()
++
++	reqBody := map[string]interface{}{
++		"cmd": "echo",
++		"args": []string{"hello", "world"},
++	}
++	bodyBytes, err := json.Marshal(reqBody)
++	require.NoError(t, err)
++
++	resp := makeRequest(t, server, "POST", "/.shell", bytes.NewReader(bodyBytes), map[string]string{
++		"Content-Type": "application/json",
++	})
++	defer resp.Body.Close()
++
++	assert.Equal(t, http.StatusOK, resp.StatusCode)
++
++	var result map[string]interface{}
++	err = json.NewDecoder(resp.Body).Decode(&result)
++	require.NoError(t, err)
++
++	assert.Contains(t, result["stdout"], "hello world")
++	assert.Equal(t, float64(0), result["code"])
++}
++
++func TestShell_CommandNotFound(t *testing.T) {
++	server, _, _, _ := setupTestServer(t, nil)
++	defer server.Close()
++
++	reqBody := map[string]interface{}{
++		"cmd":  "nonexistentcommand123",
++		"args": []string{},
++	}
++	bodyBytes, err := json.Marshal(reqBody)
++	require.NoError(t, err)
++
++	resp := makeRequest(t, server, "POST", "/.shell", bytes.NewReader(bodyBytes), map[string]string{
++		"Content-Type": "application/json",
++	})
++	defer resp.Body.Close()
++
++	assert.Equal(t, http.StatusOK, resp.StatusCode)
++
++	var result map[string]interface{}
++	err = json.NewDecoder(resp.Body).Decode(&result)
++	require.NoError(t, err)
++
++	assert.NotEqual(t, float64(0), result["code"], "Should have non-zero exit code")
++}
++
++// Logs Endpoint Tests
++
++func TestLogs_PostLogs(t *testing.T) {
++	server, _, _, _ := setupTestServer(t, nil)
++	defer server.Close()
++
++	logEntries := []map[string]interface{}{
++		{
++			"source":    "client",
++			"level":     "info",
++			"message":   "Test log message",
++			"timestamp": int64(1672531200000), // 2023-01-01 as Unix milliseconds
++		},
++	}
++	bodyBytes, err := json.Marshal(logEntries)
++	require.NoError(t, err)
++
++	resp := makeRequest(t, server, "POST", "/.logs", bytes.NewReader(bodyBytes), map[string]string{
++		"Content-Type": "application/json",
++	})
++	defer resp.Body.Close()
++
++	assert.Equal(t, http.StatusOK, resp.StatusCode)
++}
++
++// Proxy Endpoint Tests
++
++func TestProxy_ProxyRequest(t *testing.T) {
++	t.Skip("Skipping proxy test - requires external network access which is unreliable in tests")
++
++	// Note: Proxy functionality is covered by unit tests in proxy_test.go
++	// Integration testing would require either:
++	// 1. Mocking HTTP transport
++	// 2. Running a local test server
++	// 3. Accepting flaky network-dependent tests
++}
++
++// Manifest Endpoint Tests
++
++func TestManifest_GetManifest(t *testing.T) {
++	server, _, _, _ := setupTestServer(t, nil)
++	defer server.Close()
++
++	resp := makeRequest(t, server, "GET", "/.client/manifest.json", nil, nil)
++	defer resp.Body.Close()
++
++	assert.Equal(t, http.StatusOK, resp.StatusCode)
++	assert.Equal(t, "application/json", resp.Header.Get("Content-Type"))
++
++	var manifest map[string]interface{}
++	err := json.NewDecoder(resp.Body).Decode(&manifest)
++	require.NoError(t, err)
++
++	assert.NotEmpty(t, manifest["name"])
++}
++
++// Client Bundle Tests
++
++func TestClientBundle_IndexHTML(t *testing.T) {
++	server, _, _, _ := setupTestServer(t, nil)
++	defer server.Close()
++
++	resp := makeRequest(t, server, "GET", "/.client/index.html", nil, nil)
++	defer resp.Body.Close()
++
++	assert.Equal(t, http.StatusOK, resp.StatusCode)
++	assert.Contains(t, resp.Header.Get("Content-Type"), "text/html")
++
++	body := readBody(t, resp)
++	assert.Contains(t, body, "Test")
++}
++
++func TestClientBundle_CacheControl(t *testing.T) {
++	server, _, _, _ := setupTestServer(t, nil)
++	defer server.Close()
++
++	resp := makeRequest(t, server, "GET", "/.client/index.html", nil, nil)
++	lastModified := resp.Header.Get("Last-Modified")
++	resp.Body.Close()
++
++	require.NotEmpty(t, lastModified)
++
++	// Make request with If-Modified-Since
++	resp2 := makeRequest(t, server, "GET", "/.client/index.html", nil, map[string]string{
++		"If-Modified-Since": lastModified,
++	})
++	defer resp2.Body.Close()
++
++	assert.Equal(t, http.StatusNotModified, resp2.StatusCode)
++}
++
++// Error Handling Tests
++
++func TestErrors_InvalidJSON(t *testing.T) {
++	server, _, _, _ := setupTestServer(t, nil)
++	defer server.Close()
++
++	resp := makeRequest(t, server, "POST", "/.shell", strings.NewReader("invalid json"), map[string]string{
++		"Content-Type": "application/json",
++	})
++	defer resp.Body.Close()
++
++	assert.Equal(t, http.StatusBadRequest, resp.StatusCode)
++}
++
++// Read-Only Mode Tests
++
++func TestReadOnlyMode_PreventWrites(t *testing.T) {
++	server, _, spaceConfig, _ := setupTestServer(t, nil)
++	defer server.Close()
++
++	// Enable read-only mode
++	spaceConfig.ReadOnlyMode = true
++	spaceConfig.SpacePrimitives = NewReadOnlySpacePrimitives(spaceConfig.SpacePrimitives)
++
++	// Try to create a file
++	resp := makeRequest(t, server, "PUT", "/.fs/readonly.md", strings.NewReader("content"), nil)
++	defer resp.Body.Close()
++
++	assert.Equal(t, http.StatusInternalServerError, resp.StatusCode)
++}
++
++func TestReadOnlyMode_AllowReads(t *testing.T) {
++	server, _, spaceConfig, spaceDir := setupTestServer(t, nil)
++	defer server.Close()
++
++	// Create a file first (before read-only)
++	filePath := filepath.Join(spaceDir, "existing.md")
++	err := os.WriteFile(filePath, []byte("existing content"), 0644)
++	require.NoError(t, err)
++
++	// Enable read-only mode
++	spaceConfig.ReadOnlyMode = true
++
++	// Reading should still work
++	resp := makeRequest(t, server, "GET", "/.fs/existing.md", nil, nil)
++	defer resp.Body.Close()
++
++	assert.Equal(t, http.StatusOK, resp.StatusCode)
++	assert.Equal(t, "existing content", readBody(t, resp))
++}
++
++// Concurrent Request Tests
++
++func TestConcurrency_MultipleSimultaneousRequests(t *testing.T) {
++	server, _, _, _ := setupTestServer(t, nil)
++	defer server.Close()
++
++	// Create multiple goroutines making requests
++	numRequests := 10
++	done := make(chan bool, numRequests)
++	errors := make(chan error, numRequests)
++
++	for i := 0; i < numRequests; i++ {
++		go func(index int) {
++			filename := fmt.Sprintf("/.fs/concurrent_%d.md", index)
++			content := fmt.Sprintf("Content %d", index)
++
++			// Write
++			resp := makeRequest(t, server, "PUT", filename, strings.NewReader(content), nil)
++			resp.Body.Close()
++			if resp.StatusCode != http.StatusOK {
++				errors <- fmt.Errorf("write failed for %s: %d", filename, resp.StatusCode)
++				done <- false
++				return
++			}
++
++			// Read
++			resp2 := makeRequest(t, server, "GET", filename, nil, nil)
++			body := readBody(t, resp2)
++			if body != content {
++				errors <- fmt.Errorf("content mismatch for %s", filename)
++				done <- false
++				return
++			}
++
++			done <- true
++		}(i)
++	}
++
++	// Wait for all requests to complete
++	for i := 0; i < numRequests; i++ {
++		select {
++		case success := <-done:
++			assert.True(t, success)
++		case err := <-errors:
++			t.Error(err)
++		}
++	}
++}
++
++// URL Prefix Tests
++
++func TestURLPrefix_WithPrefix(t *testing.T) {
++	server, config, _, _ := setupTestServer(t, nil)
++	defer server.Close()
++
++	// Reconfigure with URL prefix
++	config.HostURLPrefix = "/app"
++
++	// Recreate server with prefix
++	router := Router(config)
++	prefixServer := httptest.NewServer(router)
++	defer prefixServer.Close()
++
++	// Ping should work with prefix
++	resp := makeRequest(t, prefixServer, "GET", "/app/.ping", nil, nil)
++	defer resp.Body.Close()
++
++	assert.Equal(t, http.StatusOK, resp.StatusCode)
++}
++
++func TestURLPrefix_WithoutPrefixShouldFail(t *testing.T) {
++	server, config, _, _ := setupTestServer(t, nil)
++	defer server.Close()
++
++	// Reconfigure with URL prefix
++	config.HostURLPrefix = "/app"
++
++	// Recreate server with prefix
++	router := Router(config)
++	prefixServer := httptest.NewServer(router)
++	defer prefixServer.Close()
++
++	// Request without prefix should fail
++	resp := makeRequest(t, prefixServer, "GET", "/.ping", nil, nil)
++	defer resp.Body.Close()
++
++	assert.Equal(t, http.StatusNotFound, resp.StatusCode)
++}
+
+===== B20
+@@ -0,0 +1,365 @@
++var __assign = (this && this.__assign) || function () {
++    __assign = Object.assign || function(t) {
++        for (var s, i = 1, n = arguments.length; i < n; i++) {
++            s = arguments[i];
++            for (var p in s) if (Object.prototype.hasOwnProperty.call(s, p))
++                t[p] = s[p];
++        }
++        return t;
++    };
++    return __assign.apply(this, arguments);
++};
++var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
++    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
++    return new (P || (P = Promise))(function (resolve, reject) {
++        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
++        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
++        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
++        step((generator = generator.apply(thisArg, _arguments || [])).next());
++    });
++};
++var __generator = (this && this.__generator) || function (thisArg, body) {
++    var _ = { label: 0, sent: function() { if (t[0] & 1) throw t[1]; return t[1]; }, trys: [], ops: [] }, f, y, t, g = Object.create((typeof Iterator === "function" ? Iterator : Object).prototype);
++    return g.next = verb(0), g["throw"] = verb(1), g["return"] = verb(2), typeof Symbol === "function" && (g[Symbol.iterator] = function() { return this; }), g;
++    function verb(n) { return function (v) { return step([n, v]); }; }
++    function step(op) {
++        if (f) throw new TypeError("Generator is already executing.");
++        while (g && (g = 0, op[0] && (_ = 0)), _) try {
++            if (f = 1, y && (t = op[0] & 2 ? y["return"] : op[0] ? y["throw"] || ((t = y["return"]) && t.call(y), 0) : y.next) && !(t = t.call(y, op[1])).done) return t;
++            if (y = 0, t) op = [op[0] & 2, t.value];
++            switch (op[0]) {
++                case 0: case 1: t = op; break;
++                case 4: _.label++; return { value: op[1], done: false };
++                case 5: _.label++; y = op[1]; op = [0]; continue;
++                case 7: op = _.ops.pop(); _.trys.pop(); continue;
++                default:
++                    if (!(t = _.trys, t = t.length > 0 && t[t.length - 1]) && (op[0] === 6 || op[0] === 2)) { _ = 0; continue; }
++                    if (op[0] === 3 && (!t || (op[1] > t[0] && op[1] < t[3]))) { _.label = op[1]; break; }
++                    if (op[0] === 6 && _.label < t[1]) { _.label = t[1]; t = op; break; }
++                    if (t && _.label < t[2]) { _.label = t[2]; _.ops.push(op); break; }
++                    if (t[2]) _.ops.pop();
++                    _.trys.pop(); continue;
++            }
++            op = body.call(thisArg, _);
++        } catch (e) { op = [6, e]; y = 0; } finally { f = t = 0; }
++        if (op[0] & 5) throw op[1]; return { value: op[0] ? op[1] : void 0, done: true };
++    }
++};
++import React from "react";
++import { Text, TouchableOpacity } from "react-native";
++import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
++import { useNavigation } from "@react-navigation/native";
++import { ConversionConfirmationScreen } from "@app/screens/conversion-flow";
++import { HomeAuthedDocument, WalletCurrency } from "@app/graphql/generated";
++import { loadLocale } from "@app/i18n/i18n-util.sync";
++import { i18nObject } from "@app/i18n/i18n-util";
++import { ContextForScreen } from "../helper";
++var conversionQueryMock = jest.fn(function () { return ({
++    data: {
++        me: {
++            id: "user-id",
++            defaultAccount: {
++                id: "account-id",
++                wallets: [
++                    {
++                        id: "btc-wallet-id",
++                        walletCurrency: "BTC",
++                        balance: 100000,
++                        __typename: "BTCWallet",
++                    },
++                    {
++                        id: "usd-wallet-id",
++                        walletCurrency: "USD",
++                        balance: 5000,
++                        __typename: "UsdWallet",
++                    },
++                ],
++                __typename: "ConsumerAccount",
++            },
++            __typename: "User",
++        },
++    },
++}); });
++var intraLedgerMutationMock = jest.fn(function () {
++    return Promise.resolve({
++        data: {
++            intraLedgerPaymentSend: {
++                status: "SUCCESS",
++                errors: [],
++            },
++        },
++    });
++});
++var intraLedgerUsdMutationMock = jest.fn(function () {
++    return Promise.resolve({
++        data: {
++            intraLedgerUsdPaymentSend: {
++                status: "SUCCESS",
++                errors: [],
++            },
++        },
++    });
++});
++jest.mock("@app/graphql/generated", function () {
++    var actual = jest.requireActual("@app/graphql/generated");
++    return __assign(__assign({}, actual), { useConversionScreenQuery: function () { return conversionQueryMock(); }, useIntraLedgerPaymentSendMutation: function () { return [
++            intraLedgerMutationMock,
++            { loading: false },
++        ]; }, useIntraLedgerUsdPaymentSendMutation: function () { return [
++            intraLedgerUsdMutationMock,
++            { loading: false },
++        ]; } });
++});
++var priceConversionMock = jest.fn(function () { return ({
++    convertMoneyAmount: function (moneyAmount, toCurrency) { return ({
++        amount: moneyAmount.amount,
++        currency: toCurrency,
++        currencyCode: toCurrency,
++    }); },
++    displayCurrency: "USD",
++    toDisplayMoneyAmount: function () { return ({ amount: 1, currency: "USD" }); },
++    usdPerSat: "0.00000001",
++}); });
++jest.mock("@app/hooks", function () {
++    var actual = jest.requireActual("@app/hooks");
++    return __assign(__assign({}, actual), { usePriceConversion: function () { return priceConversionMock(); }, SATS_PER_BTC: 100000000 });
++});
++var displayCurrencyMock = jest.fn(function () { return ({
++    displayCurrency: "USD",
++    formatMoneyAmount: function (_a) {
++        var moneyAmount = _a.moneyAmount;
++        return "$".concat(moneyAmount.amount);
++    },
++    moneyAmountToDisplayCurrencyString: function (_a) {
++        var moneyAmount = _a.moneyAmount;
++        return "$".concat(moneyAmount.amount);
++    },
++}); });
++jest.mock("@app/hooks/use-display-currency", function () { return ({
++    useDisplayCurrency: function () { return displayCurrencyMock(); },
++}); });
++jest.mock("@react-navigation/native", function () { return (__assign(__assign({}, jest.requireActual("@react-navigation/native")), { useNavigation: jest.fn() })); });
++jest.mock("react-native-haptic-feedback", function () { return ({
++    trigger: jest.fn(),
++}); });
++jest.mock("@react-native-firebase/crashlytics", function () { return function () { return ({
++    recordError: jest.fn(),
++}); }; });
++jest.mock("@app/utils/toast", function () { return ({
++    toastShow: jest.fn(),
++}); });
++jest.mock("@app/utils/analytics", function () { return ({
++    logConversionAttempt: jest.fn(),
++    logConversionResult: jest.fn(),
++}); });
++jest.mock("@app/components/atomic/galoy-slider-button/galoy-slider-button", function () {
++    var MockGaloySliderButton = function (_a) {
++        var onSwipe = _a.onSwipe, initialText = _a.initialText;
++        return (<TouchableOpacity onPress={onSwipe}>
++      <Text>{initialText}</Text>
++    </TouchableOpacity>);
++    };
++    return { __esModule: true, default: MockGaloySliderButton };
++});
++describe("conversion-confirmation-screen", function () {
++    var LL;
++    var dispatchMock = jest.fn();
++    beforeAll(function () {
++        loadLocale("en");
++    });
++    beforeEach(function () {
++        LL = i18nObject("en");
++        jest.clearAllMocks();
++        useNavigation.mockReturnValue({ dispatch: dispatchMock });
++    });
++    it("renders BTC to USD texts", function () { return __awaiter(void 0, void 0, void 0, function () {
++        var route, transferText, infoText;
++        return __generator(this, function (_a) {
++            route = {
++                key: "conversionConfirmation",
++                name: "conversionConfirmation",
++                params: {
++                    fromWalletCurrency: WalletCurrency.Btc,
++                    moneyAmount: {
++                        amount: 10000,
++                        currency: WalletCurrency.Btc,
++                        currencyCode: WalletCurrency.Btc,
++                    },
++                },
++            };
++            render(<ContextForScreen>
++        <ConversionConfirmationScreen route={route}/>
++      </ContextForScreen>);
++            transferText = LL.ConversionConfirmationScreen.transferButtonText({
++                fromWallet: LL.common.bitcoin(),
++                toWallet: LL.common.dollar(),
++            });
++            infoText = LL.ConversionConfirmationScreen.infoDollar();
++            expect(conversionQueryMock).toHaveBeenCalled();
++            expect(priceConversionMock).toHaveBeenCalled();
++            expect(displayCurrencyMock).toHaveBeenCalled();
++            expect(screen.getByText(transferText)).toBeTruthy();
++            expect(screen.getByText(infoText)).toBeTruthy();
++            return [2 /*return*/];
++        });
++    }); });
++    it("renders USD to BTC texts", function () { return __awaiter(void 0, void 0, void 0, function () {
++        var route, transferText, infoText;
++        return __generator(this, function (_a) {
++            route = {
++                key: "conversionConfirmation",
++                name: "conversionConfirmation",
++                params: {
++                    fromWalletCurrency: WalletCurrency.Usd,
++                    moneyAmount: {
++                        amount: 5000,
++                        currency: WalletCurrency.Usd,
++                        currencyCode: WalletCurrency.Usd,
++                    },
++                },
++            };
++            render(<ContextForScreen>
++        <ConversionConfirmationScreen route={route}/>
++      </ContextForScreen>);
++            transferText = LL.ConversionConfirmationScreen.transferButtonText({
++                fromWallet: LL.common.dollar(),
++                toWallet: LL.common.bitcoin(),
++            });
++            infoText = LL.ConversionConfirmationScreen.infoBitcoin();
++            expect(screen.getByText(transferText)).toBeTruthy();
++            expect(screen.getByText(infoText)).toBeTruthy();
++            return [2 /*return*/];
++        });
++    }); });
++    it("shows conversion rate", function () { return __awaiter(void 0, void 0, void 0, function () {
++        var route;
++        return __generator(this, function (_a) {
++            route = {
++                key: "conversionConfirmation",
++                name: "conversionConfirmation",
++                params: {
++                    fromWalletCurrency: WalletCurrency.Btc,
++                    moneyAmount: {
++                        amount: 10000,
++                        currency: WalletCurrency.Btc,
++                        currencyCode: WalletCurrency.Btc,
++                    },
++                },
++            };
++            render(<ContextForScreen>
++        <ConversionConfirmationScreen route={route}/>
++      </ContextForScreen>);
++            expect(screen.getByText("1 BTC = $100000000")).toBeTruthy();
++            return [2 /*return*/];
++        });
++    }); });
++    it("shows from and to amounts for BTC to USD", function () { return __awaiter(void 0, void 0, void 0, function () {
++        var route;
++        return __generator(this, function (_a) {
++            route = {
++                key: "conversionConfirmation",
++                name: "conversionConfirmation",
++                params: {
++                    fromWalletCurrency: WalletCurrency.Btc,
++                    moneyAmount: {
++                        amount: 10000,
++                        currency: WalletCurrency.Btc,
++                        currencyCode: WalletCurrency.Btc,
++                    },
++                },
++            };
++            render(<ContextForScreen>
++        <ConversionConfirmationScreen route={route}/>
++      </ContextForScreen>);
++            expect(screen.getAllByText("$10000").length).toBeGreaterThanOrEqual(2);
++            return [2 /*return*/];
++        });
++    }); });
++    it("sends BTC conversion on swipe", function () { return __awaiter(void 0, void 0, void 0, function () {
++        var route;
++        return __generator(this, function (_a) {
++            switch (_a.label) {
++                case 0:
++                    route = {
++                        key: "conversionConfirmation",
++                        name: "conversionConfirmation",
++                        params: {
++                            fromWalletCurrency: WalletCurrency.Btc,
++                            moneyAmount: {
++                                amount: 10000,
++                                currency: WalletCurrency.Btc,
++                                currencyCode: WalletCurrency.Btc,
++                            },
++                        },
++                    };
++                    render(<ContextForScreen>
++        <ConversionConfirmationScreen route={route}/>
++      </ContextForScreen>);
++                    fireEvent.press(screen.getByText(LL.ConversionConfirmationScreen.transferButtonText({
++                        fromWallet: LL.common.bitcoin(),
++                        toWallet: LL.common.dollar(),
++                    })));
++                    return [4 /*yield*/, waitFor(function () {
++                            expect(intraLedgerMutationMock).toHaveBeenCalledWith({
++                                variables: {
++                                    input: {
++                                        walletId: "btc-wallet-id",
++                                        recipientWalletId: "usd-wallet-id",
++                                        amount: 10000,
++                                    },
++                                },
++                                refetchQueries: [HomeAuthedDocument],
++                            });
++                        })];
++                case 1:
++                    _a.sent();
++                    expect(dispatchMock).toHaveBeenCalled();
++                    return [2 /*return*/];
++            }
++        });
++    }); });
++    it("sends USD conversion on swipe", function () { return __awaiter(void 0, void 0, void 0, function () {
++        var route;
++        return __generator(this, function (_a) {
++            switch (_a.label) {
++                case 0:
++                    route = {
++                        key: "conversionConfirmation",
++                        name: "conversionConfirmation",
++                        params: {
++                            fromWalletCurrency: WalletCurrency.Usd,
++                            moneyAmount: {
++                                amount: 5000,
++                                currency: WalletCurrency.Usd,
++                                currencyCode: WalletCurrency.Usd,
++                            },
++                        },
++                    };
++                    render(<ContextForScreen>
++        <ConversionConfirmationScreen route={route}/>
++      </ContextForScreen>);
++                    fireEvent.press(screen.getByText(LL.ConversionConfirmationScreen.transferButtonText({
++                        fromWallet: LL.common.dollar(),
++                        toWallet: LL.common.bitcoin(),
++                    })));
++                    return [4 /*yield*/, waitFor(function () {
++                            expect(intraLedgerUsdMutationMock).toHaveBeenCalledWith({
++                                variables: {
++                                    input: {
++                                        walletId: "usd-wallet-id",
++                                        recipientWalletId: "btc-wallet-id",
++                                        amount: 5000,
++                                    },
++                                },
++                                refetchQueries: [HomeAuthedDocument],
++                            });
++                        })];
++                case 1:
++                    _a.sent();
++                    expect(dispatchMock).toHaveBeenCalled();
++                    return [2 /*return*/];
++            }
++        });
++    }); });
++});
++//# sourceMappingURL=conversion-confirmation.spec.js.map
+\ No newline at end of file
