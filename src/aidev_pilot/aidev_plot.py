@@ -7,8 +7,9 @@
 출력: out/fig_newfile_strong_trend.png
 
 왼쪽 = 저자(All Smoke) 규칙 그대로
-오른쪽 = 보정: 자동 생성 파일과 테스트 구조가 없는 새 파일을 뺀 결과
-         (aidev_step2.py의 is_generated, no_test_structure 플래그. 새 build 결과가 필요)
+가운데 = 보정: 자동 생성 파일과 테스트 구조가 없는 새 파일을 뺀 결과
+오른쪽 = 보정 + 규칙 v2: 언어·프레임워크별 확인 형태를 보강한 규칙으로 다시 분류
+         (aidev_step2.py의 새 build 결과가 필요)
 """
 from pathlib import Path
 
@@ -41,18 +42,20 @@ def monthly(d):
 
 def main():
     d = pd.read_parquet(SRC, columns=["agent", "created_at", "status", "oracle",
-                                      "is_generated", "no_test_structure"])
+                                      "is_generated", "no_test_structure", "oracle_v2", "no_test_structure_v2"])
     d = d[(d["status"] == "added") & d["agent"].isin(SERIES)].copy()
     d["month"] = pd.PeriodIndex(d["created_at"].str.slice(0, 7), freq="M").to_timestamp()
     d["strong"] = ~d["oracle"].str.startswith("W")
 
+    v2 = d[~d["is_generated"] & ~d["no_test_structure_v2"] & (d["oracle_v2"] != "NA")].copy()
+    v2["strong"] = v2["oracle_v2"].str.startswith("S")
     panels = [("저자 규칙 그대로", monthly(d)),
-              ("보정: 자동 생성 파일·테스트 아닌 새 파일 제외",
-               monthly(d[~d["is_generated"] & ~d["no_test_structure"]]))]
+              ("보정: 테스트 아닌 파일 제외", monthly(d[~d["is_generated"] & ~d["no_test_structure"]])),
+              ("보정 + 규칙 v2", monthly(v2))]
 
     plt.rcParams.update({"font.family": ["NanumGothic", "Noto Sans CJK KR", "Malgun Gothic", "DejaVu Sans"],
                          "axes.unicode_minus": False})
-    fig, axes = plt.subplots(1, 2, figsize=(12, 4.6), sharey=True, facecolor=SURFACE)
+    fig, axes = plt.subplots(1, 3, figsize=(17, 4.8), sharey=True, facecolor=SURFACE)
     for ax, (title, rate) in zip(axes, panels):
         ax.set_facecolor(SURFACE)
         ends = []
@@ -82,6 +85,7 @@ def main():
             ax.spines[side].set_visible(False)
         ax.spines["bottom"].set_color(GRID)
         ax.tick_params(colors=INK2, labelsize=8.5, length=0)
+        ax.xaxis.set_major_locator(matplotlib.dates.MonthLocator(interval=2))
         ax.xaxis.set_major_formatter(matplotlib.dates.DateFormatter("%y-%m"))
         ax.margins(x=0.02)
     axes[0].set_ylabel("새 테스트 파일 중 강함 비율 (%)", color=INK2, fontsize=9.5)
@@ -89,7 +93,7 @@ def main():
                    bbox_to_anchor=(0, -0.22))
     fig.suptitle("에이전트가 새로 추가한 테스트 파일 중 검증이 강한 비율 (월별)",
                  x=0.01, ha="left", fontsize=12.5, color=INK)
-    fig.text(0.01, -0.06, f"새 테스트 파일이 {MIN_N}개 미만인 달은 생략. 분류: All Smoke (Banik et al., 2026) 규칙, 보정은 본 분석에서 추가. 데이터: AIDev v5.",
+    fig.text(0.01, -0.06, f"새 테스트 파일이 {MIN_N}개 미만인 달은 생략. 분류: All Smoke (Banik et al., 2026) 규칙, 보정과 규칙 v2는 본 분석에서 추가. 데이터: AIDev v5.",
              fontsize=8, color=INK2)
     fig.tight_layout(rect=(0, 0, 0.93, 0.97))
     FIG.parent.mkdir(exist_ok=True)

@@ -4,6 +4,7 @@ AIDev 3단계: 테스트 검증 강도의 월별 추이
 입력: out/cumulative_classified_v5.parquet  (aidev_step2.py build 결과)
 실행: uv run aidev_step3.py           (저자 규칙 그대로)
       uv run aidev_step3.py --clean   (보정: 자동 생성 파일·테스트 구조 없는 새 파일 제외, 파일 이름에 _clean이 붙음)
+      uv run aidev_step3.py --v2      (보정 + 규칙 v2, 파일 이름에 _v2가 붙음)
 
 만드는 파일 (엑셀로 열 것, 행 = 월, 열 = 에이전트):
   out/trend_strong_pct.csv        건드린 테스트 파일 중 강함 비율(%)
@@ -45,13 +46,21 @@ def wide(df, value_fn, min_n=MIN_N):
 
 
 def main():
+    v2 = "--v2" in sys.argv
     clean = "--clean" in sys.argv
-    cols = ["agent", "created_at", "status", "oracle"] + (["is_generated", "no_test_structure"] if clean else [])
-    d = pd.read_parquet(SRC, columns=cols)
-    d = d[d["agent"].isin(AGENTS)].copy()
+    cols = ["agent", "created_at", "status", "oracle"]
     if clean:
+        cols += ["is_generated", "no_test_structure"]
+    if v2:
+        cols += ["is_generated", "oracle_v2", "no_test_structure_v2"]
+    d = pd.read_parquet(SRC, columns=list(dict.fromkeys(cols)))
+    d = d[d["agent"].isin(AGENTS)].copy()
+    if v2:
+        d = d[~d["is_generated"] & ~d["no_test_structure_v2"] & (d["oracle_v2"] != "NA")]
+        d["oracle"] = d["oracle_v2"]
+    elif clean:
         d = d[~d["is_generated"] & ~d["no_test_structure"]]
-    tag = "_clean" if clean else ""
+    tag = "_v2" if v2 else "_clean" if clean else ""
     d["month"] = d["created_at"].str.slice(0, 7)
     d["strong"] = ~d["oracle"].str.startswith("W")
 
