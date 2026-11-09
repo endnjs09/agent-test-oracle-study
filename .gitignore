@@ -7,3 +7,4 @@ out/*.parquet
 out/review/review.html
 __pycache__/
 *.zip
+*:Zone.Identifier
