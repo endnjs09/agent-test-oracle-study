@@ -1,0 +1,71 @@
+﻿id,group_desc,agent,filename,자동판정,html_url,사람판정,메모
+R01,제외: 테스트 구조 없는 새 파일,Claude_Code,tests/integration/test_storage_gcp_auth/gcs_mocks/echo.py,테스트아님(필터),https://github.com/ClickHouse/ClickHouse/pull/97014,테스트 아님,가짜 GCS 서버
+R02,제외: 테스트 구조 없는 새 파일,OpenAI_Codex,tests/github/TheAlgorithms/Python/greedy_methods/minimum_coin_change.py,테스트아님(필터),https://github.com/mochilang/mochi/pull/16896,테스트 아님,mochi 알고리즘 사본
+R03,"새 파일, 자동=강함",Claude_Code,turbo/apps/cli/src/commands/zero/schedule/__tests__/disable.test.ts,강함(S3),https://github.com/vm0-ai/vm0/pull/6223,S3,toCotain + rejects + toHaveBeenCalledWith
+R04,"새 파일, 자동=약함",Claude_Code,crates/notedeck_dashboard/tests/snapshot_tests.rs,약함(W1),https://github.com/damus-io/notedeck/pull/1401,W5,"harness.snapshot(""dashboard"")"
+R05,"새 파일, 자동=약함",Claude_Code,forge-gui-desktop/src/test/java/forge/net/ComprehensiveTestExecutor.java,약함(W1),https://github.com/Card-Forge/forge/pull/9751,테스트 아님,테스트 실행기 클래스. @Test도 assert도 없고 SUCCESS/FAILED만 출력
+R06,"새 파일, 자동=강함",Claude_Code,packages/tests-e2e/scenarios/betterstack/webhook-should-return-response.flat.spec.js,강함(S1),https://github.com/activepieces/activepieces/pull/12095,S1,toBe 한 줄만 있음
+R07,제외: 자동 생성 파일,OpenAI_Codex,tests/algorithms/transpiler/rb/neural_network/activation_functions/mish.rb,테스트아님(필터),https://github.com/mochilang/mochi/pull/18659,테스트 아님,mochi
+R08,"새 파일, 자동=약함",Claude_Code,test/evm/jump_dispatch_failure_test.zig,약함(W1),https://github.com/evmts/tevm-monorepo/pull/1862,W1,zig test 블록 안에 std.debug.print만 있고 testing.expect가 없음
+R09,"새 파일, 자동=강함",Claude_Code,apps/api/src/workflows/activity-generation/steps/generate-quiz-content-step.test.ts,강함(S3),https://github.com/zoonk/zoonk/pull/1161,S3,toBe·toEqual·toContainEqual
+R10,"새 파일, 자동=약함",Cursor,api/tests/Feature/VersionControllerTest.php,약함(W1),https://github.com/OpnForm/OpnForm/pull/1013,S3,"assertStatus(403), toBe('You need to be a Pro user…'), toBeArray()"
+R11,"새 파일, 자동=강함",Claude_Code,src/renderer/src/aiCore/trace/__tests__/AiSdkSpanAdapter.test.ts,강함(S1),https://github.com/CherryHQ/cherry-studio/pull/11460,S1,toBe
+R12,"새 파일, 자동=강함",OpenAI_Codex,internal/api/v1/workflow_api_integration_test.go,강함(S1),https://github.com/cloudshipai/station/pull/83,S1,Go if 값 != 기대값 { t.Fatalf }만 있음
+R13,"새 파일, 자동=약함",Copilot,test/script/load-transform/template.js,약함(W1),https://github.com/buxlabs/boxwood/pull/702,테스트 아님,Html([...])을 돌려주기만 하는 템플릿. 확인 코드 없음
+R14,"새 파일, 자동=약함",Claude_Code,packages/Webkul/Tenant/tests/Feature/Http/PlatformOperatorMiddlewareTest.php,약함(W1),https://github.com/unopim/unopim/pull/255,W3,"toBe(200), toBe('OK'), ->throws(HttpException::class)"
+R15,제외: 자동 생성 파일,OpenAI_Codex,tests/machine/x/clj/typed_let.clj,테스트아님(필터),https://github.com/mochilang/mochi/pull/9502,테스트 아님,mochi
+R16,"새 파일, 자동=강함",Devin,seed/ruby-sdk-v2/imdb/with-wiremock-tests/test/unit/internal/types/test_boolean.rb,강함(S3),https://github.com/fern-api/fern/pull/10280,S3,assert_equal + assert_raises
+R17,"새 파일, 자동=강함",Claude_Code,server/src/__tests__/openclaw-invite-prompt-route.test.ts,강함(S3),https://github.com/paperclipai/paperclip/pull/1521,S1,"toBe(403), toContain(""Only CEO agents""), toBe(201)"
+R18,"새 파일, 자동=강함",Claude_Code,scheduler/scheduler_test.go,강함(S1),https://github.com/gobackup/gobackup/pull/358,S1,assert.Equal
+R19,"새 파일, 자동=약함",Claude_Code,openapi3/example_jsonschema2020_test.go,약함(W1),https://github.com/getkin/kin-openapi/pull/1124,S1,Go Example 함수 7개마다 // Output: 주석이 있음. go test가 실제 출력과 비교해서 다르면 실패함
+R20,"새 파일, 자동=약함",Copilot,ingestion/tests/unit/lineage/e2e/test_view_lineage.py,약함(W1),https://github.com/open-metadata/OpenMetadata/pull/24982,S1,"	assert_lineage 헬퍼로 기대하는 테이블 집합을 비교"
+R21,"새 파일, 자동=약함",Cursor,test/js/node/async_hooks/async-context/async-context-fs-copyFile.js,약함(W1),https://github.com/oven-sh/bun/pull/20737,S1,[패턴누락] 프레임워크 없는 Bun 테스트: getStore() 값 직접 비교 후 FAIL 출력 + process.exit(1)
+R22,제외: 테스트 구조 없는 새 파일,Claude_Code,packages/egg/test/fixtures/apps/async-app/app/router.js,테스트아님(필터),https://github.com/eggjs/egg/pull/5435,테스트 아님,fixture 앱의 router.js
+R23,"새 파일, 자동=강함",Claude_Code,tests/unit/__mocks__/n8n-nodes-base.test.ts,강함(S3),https://github.com/czlonkowski/n8n-mcp/pull/230,S3,"toBe·toContain 값 비교. 단, 테스트 대상이 제품 코드가 아니라 테스트용 mock(__mocks__) 자체"
+R24,제외: 테스트 구조 없는 새 파일,OpenAI_Codex,extensions/brave/bundled-web-search.contract.test.ts,테스트아님(필터),https://github.com/openclaw/openclaw/pull/54885,S1,"[필터 과잉] 공용 계약 테스트 함수 호출 1줄. 확인 코드는 헬퍼에 있음(toBe·toEqual, 헬퍼 파일 직접 확인)"
+R25,"새 파일, 자동=약함",Copilot,packages/marionette_mcp/example/ios/RunnerTests/RunnerTests.swift,약함(W1),https://github.com/leancodepl/marionette_mcp/pull/11,W1,"Xcode 기본 템플릿, 빈 testExample()"
+R26,"새 파일, 자동=약함",Copilot,__tests__/screens/onboarding-screen/support-onboarding-screen.spec.js,약함(W4),https://github.com/blinkbitcoin/blink-mobile/pull/3603,W4,"toBeTruthy(W2) + toHaveBeenCalledWith(""Primary"")(W4). 틀리면 실패하지만 분류상 W4. tsc 컴파일 산출물(.js, sourceMappingURL)이 커밋된 것"
+R27,"새 파일, 자동=약함",Copilot,x-pack/platform/plugins/shared/automatic_import/public/common/components/buttons_footer.test.tsx,약함(W2),https://github.com/elastic/kibana/pull/242009,W2,toBeInTheDocument / not.toBeInTheDocument로 로딩 스피너 유무 확인
+R28,제외: 테스트 구조 없는 새 파일,Claude_Code,gitnexus/test/fixtures/lang-resolution/csharp-null-check-narrowing/Services/App.cs,테스트아님(필터),https://github.com/abhigyanpatwari/GitNexus/pull/360,테스트 아님,언어 해석 테스트용 C# 입력 fixture
+R29,"새 파일, 자동=강함",Claude_Code,src/reactive/__tests__/drag-stream.test.ts,강함(S3),https://github.com/katspaugh/wavesurfer.js/pull/4241,S3,toBe + toBeGreaterThan
+R30,"새 파일, 자동=약함",Claude_Code,packages/codemod/transformations/core/v3-to-v4/__tests__/Chips-component-migration.test.ts,약함(W1),https://github.com/mondaycom/vibe/pull/3268,S1,"[패턴누락] jscodeshift defineInlineTest(입력, 기대 출력) — 프레임워크가 변환 결과를 비교 (RuleTester와 같은 선언형)"
+R31,"새 파일, 자동=약함",Claude_Code,e2e-tests/cypress/tests/integration/channels/files_and_attachments/compact_file_attachment_spec.js,약함(W1),https://github.com/mattermost/mattermost/pull/35643,S3,"[패턴누락] Cypress/chai: .should('contain.text', ..), expect(..).to.have.css('display','flex')"
+R32,제외: 자동 생성 파일,OpenAI_Codex,tests/algorithms/x/C/data_compression/lz77.c,테스트아님(필터),https://github.com/mochilang/mochi/pull/19517,테스트 아님,mochi 변환 결과물 (C)
+R33,"새 파일, 자동=약함",Claude_Code,tests/unit/cli-resume-loads-clusters.test.js,약함(W1),https://github.com/covibes/zeroshot/pull/398,W3,assert(불리언)만. 소스 코드 문자열에 특정 호출이 있는지 정적 확인
+R34,"새 파일, 자동=강함",Copilot,tycho-its/projects/tycho-surefire-plugin/junit6/basic/src/bundle/test/JUnit6Test.java,강함(S1),https://github.com/eclipse-tycho/tycho/pull/5413,S1,assertEquals지만 1+1==2 같은 자명한 값. Tycho가 JUnit6 테스트를 실행하는지 보는 통합 테스트용 fixture 프로젝트
+R35,"새 파일, 자동=약함",OpenAI_Codex,apps/packages/ui/src/components/Option/Watchlists/OutputsTab/__tests__/OutputPreviewDrawer.focus-management.test.tsx,약함(W1),https://github.com/rmusser01/tldw_server/pull/766,W3,[패턴누락] toHaveFocus()만 (포커스 상태). 틀리면 실패하지만 분류상 W3에 가까움
+R36,"새 파일, 자동=강함",Claude_Code,plugin-server/src/ingestion/event-processing/disable-person-processing-step.test.ts,강함(S1),https://github.com/PostHog/posthog/pull/42846,S1,toBe·toEqual로 결과 객체 비교
+R37,제외: 테스트 구조 없는 새 파일,Copilot,lib/msal-browser/test/custom_auth/test_resources/TestModules.ts,테스트아님(필터),https://github.com/AzureAD/microsoft-authentication-library-for-js/pull/8347,테스트 아님,테스트용 객체 생성 헬퍼 모듈
+R38,제외: 자동 생성 파일,OpenAI_Codex,tests/transpiler/x/lua/sum_builtin.lua,테스트아님(필터),https://github.com/mochilang/mochi/pull/10249,테스트 아님,mochi 변환 결과물 (Lua)
+R39,"새 파일, 자동=강함",Cursor,app/core/Engine/controllers/transaction-controller/metrics_properties/batch.test.ts,강함(S1),https://github.com/MetaMask/metamask-mobile/pull/24369,S1,toBe·toEqual
+R40,"새 파일, 자동=강함",Claude_Code,.buildkite/scripts/pipelines/pull_request/pre_build.test.ts,강함(S2),https://github.com/elastic/kibana/pull/260598,S2,rejects.toThrow(메시지) + toHaveBeenCalledWith
+R41,제외: 자동 생성 파일,OpenAI_Codex,tests/algorithms/transpiler/Swift/strings/levenshtein_distance.swift,테스트아님(필터),https://github.com/mochilang/mochi/pull/19455,테스트 아님,mochi 변환 결과물 (Swift)
+R42,제외: 테스트 구조 없는 새 파일,Cursor,apps/backend/src/rhesis/backend/alembic/versions/a1b2c3d4e5f9_add_cancelled_status_for_test_runs.py,테스트아님(필터),https://github.com/rhesis-ai/rhesis/pull/1543,테스트 아님,alembic DB 마이그레이션 (이름에 test_runs가 들어가 걸림)
+R43,"새 파일, 자동=약함",Claude_Code,packages/codemod/transformations/core/v3-to-v4/__tests__/Aria-props-migration.test.ts,약함(W1),https://github.com/mondaycom/vibe/pull/3312,S1,[패턴누락] jscodeshift defineInlineTest (R30과 같은 형태)
+R44,"새 파일, 자동=강함",Claude_Code,src/__tests__/renderer/hooks/useSessionCategories.test.ts,강함(S3),https://github.com/RunMaestro/Maestro/pull/545,S3,toBe·toEqual·toContain·toHaveLength
+R45,"새 파일, 자동=강함",Claude_Code,authorization/src/test/java/lol/maki/dev/authorization/WebAuthnJdbcAuthorizationServiceTests.java,강함(S3),https://github.com/making/oauth2-sso-demo/pull/106,S3,AssertJ isEqualTo·isInstanceOf + assertThatThrownBy
+R46,제외: 자동 생성 파일,OpenAI_Codex,tests/algorithms/x/Scala/maths/entropy.scala,테스트아님(필터),https://github.com/mochilang/mochi/pull/19146,테스트 아님,mochi 변환 결과물 (Scala)
+R47,"새 파일, 자동=약함",Copilot,test/e2e/azure_msi_auth_test.go,약함(W1),https://github.com/Azure/fleet/pull/1130,S3,"[패턴누락] Ginkgo/Gomega: Expect(..).To(ContainSubstring(..)), Should(Equal(PodSucceeded))"
+R48,"새 파일, 자동=강함",Claude_Code,tests/distributed/test_elastic_ep.py,강함(S1),https://github.com/vllm-project/vllm/pull/35576,S1,assert accuracy >= 기준값 (비교). GPU 4개 필요한 분산 테스트
+R49,"새 파일, 자동=약함",Claude_Code,tests/pdfua/test-suite-quote.js,약함(W1),https://github.com/parallax/jsPDF/pull/3930,W1,"PDF 파일을 만들어 사람이 스크린리더로 확인하는 스크립트. 에러도 console.log만, 실패 처리 없음"
+R50,"새 파일, 자동=강함",Devin,seed/csharp-model/no-retries/src/SeedNoRetries.Test/Core/Json/OneOfSerializerTests.cs,강함(S3),https://github.com/fern-api/fern/pull/10449,S3,NUnit Is.EqualTo·Is.InstanceOf. Fern seed 생성 코드지만 생성 필터에 안 걸림(주석 표시 없음)
+R51,"새 파일, 자동=강함",Claude_Code,packages/cli/test/unit/commands/crons/validate-cron-schedule.test.ts,강함(S3),https://github.com/vercel/vercel/pull/15425,S3,toBe·toContain·toBeGreaterThan
+R52,"새 파일, 자동=강함",Devin,lib/crewai/tests/test_llm_message_id.py,강함(S3),https://github.com/crewAIInc/crewAI/pull/3846,S3,"assert ==, !=, >= 비교"
+R53,제외: 테스트 구조 없는 새 파일,Claude_Code,test/integration/bun-types/fixture/atomics.ts,테스트아님(필터),https://github.com/oven-sh/bun/pull/21625,테스트 아님,"bun-types 타입 검사용 fixture (실행 확인 없음, 타입 선언만)"
+R54,"새 파일, 자동=강함",OpenAI_Codex,src/Form/getNewValue.additional.test.ts,강함(S3),https://github.com/nicolaslopezj/simple-react-form/pull/111,S3,toEqual + toThrow(메시지)
+R55,제외: 테스트 구조 없는 새 파일,Claude_Code,Metalama.Framework/src/tests/Metalama.Framework.Tests.AspectTests/Tests/Aspects/CSharp14/FieldKeyword/FieldKeyword_Override_Record.cs,테스트아님(필터),https://github.com/metalama/Metalama/pull/1298,W5,[애매] Metalama aspect 테스트 입력. 프레임워크가 변환 결과를 .t.cs 기대 파일과 비교 → 테스트이긴 하나 승인 파일 비교라 스냅샷(W5)로 봄
+R56,"새 파일, 자동=약함",OpenAI_Codex,packages/shared/src/components/cards/socialTwitter/SocialTwitterList.spec.tsx,약함(W2),https://github.com/dailydotdev/apps/pull/5493,W2,findByText(..).toBeInTheDocument — 특정 텍스트 표시 확인. 틀리면 실패하지만 분류상 W2
+R57,"새 파일, 자동=약함",Copilot,internal/fourslash/tests/gen/navigationBarAnonymousClassAndFunctionExpressions3_test.go,약함(W1),https://github.com/microsoft/typescript-go/pull/2259,W5,[패턴누락] fourslash VerifyBaselineDocumentSymbol — baseline 파일 비교(스냅샷). tests/gen = TypeScript 테스트에서 자동 변환된 파일
+R58,"새 파일, 자동=약함",Claude_Code,tests/e2e/specs/activate/bootstrap.spec.js,약함(W2),https://github.com/gocodebox/lifterlms/pull/3112,W2,heading toBeVisible 한 개 (e2e 스모크)
+R59,"새 파일, 자동=강함",Claude_Code,src/commands/auth-choice.apply.volcengine-byteplus.test.ts,강함(S1),https://github.com/openclaw/openclaw/pull/24782,S1,toBe·toMatchObject·toBeUndefined
+R60,"새 파일, 자동=강함",Claude_Code,packages/server/src/__tests__/integration/socketio-message-flow.test.ts,강함(S3),https://github.com/elizaOS/eliza/pull/5122,S3,toBe·toContain·toHaveProperty
+R61,"새 파일, 자동=강함",Claude_Code,packages/v1/react-textarea/src/esm-compat.test.ts,강함(S1),https://github.com/CopilotKit/CopilotKit/pull/3287,S1,"toHaveLength(0). 패키지 파일 정적 검사, 첫 expect(arrayContaining([]))는 항상 통과"
+R62,"새 파일, 자동=약함",Claude_Code,frontend/e2e/tests/settings/members-sso/members-sso-settings.spec.ts,약함(W2),https://github.com/SigNoz/signoz/pull/8633,W2,toBeVisible만 (Playwright e2e)
+R63,"새 파일, 자동=강함",OpenAI_Codex,scripts/e2e/compare_metrics_test.py,강함(S3),https://github.com/jaegertracing/jaeger/pull/8171,S3,unittest assertEqual·assertIn·assertNotEqual
+R64,제외: 자동 생성 파일,OpenAI_Codex,tests/algorithms/transpiler/Swift/searches/ternary_search.swift,테스트아님(필터),https://github.com/mochilang/mochi/pull/18393,테스트 아님,mochi 변환 결과물 (Swift)
+R65,제외: 자동 생성 파일,OpenAI_Codex,tests/algorithms/x/Lua/graphs/greedy_best_first.lua,테스트아님(필터),https://github.com/mochilang/mochi/pull/18893,테스트 아님,mochi 변환 결과물 (Lua)
+R66,"새 파일, 자동=약함",Copilot,modules/mlt/test/mlt-loader.spec.ts,약함(W1),https://github.com/visgl/loaders.gl/pull/3313,S3,[패턴누락] tape: t.equal·t.deepEqual·t.throws
+R67,제외: 자동 생성 파일,OpenAI_Codex,tests/algorithms/x/Elixir/strings/knuth_morris_pratt.exs,테스트아님(필터),https://github.com/mochilang/mochi/pull/18409,테스트 아님,mochi 변환 결과물 (Elixir)
+R68,제외: 테스트 구조 없는 새 파일,Claude_Code,src/Nethermind/Nethermind.Core.Test/IO/AsyncCompletingStream.cs,테스트아님(필터),https://github.com/NethermindEth/nethermind/pull/10955,테스트 아님,테스트용 Stream 헬퍼 클래스
+R69,"새 파일, 자동=약함",Claude_Code,packages/cli/__tests__/lib/stop-dashboard.test.ts,약함(W4),https://github.com/ComposioHQ/agent-orchestrator/pull/131,W4,toHaveBeenCalledWith(stringContaining(..)) — 로그·mock 호출만. 틀리면 실패하지만 분류상 W4
+R70,제외: 자동 생성 파일,OpenAI_Codex,tests/transpiler/x/py/partial_application.py,테스트아님(필터),https://github.com/mochilang/mochi/pull/10923,테스트 아님,mochi 변환 결과물 (Python)
