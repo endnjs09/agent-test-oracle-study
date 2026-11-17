@@ -1,0 +1,11 @@
+﻿id,agent,repo,before,after,판정,메모,html_url
+2847876982,Devin,crewAIInc/crewAI,8.33,8.33,진짜 미검증,"[mock 우회] 테스트가 execute_sync를 mock으로 바꿔서, 고친 _clean_tool_result(백틱 제거)가 실행되지 않음. assert result.raw == expected는 mock 결과를 확인",https://github.com/crewAIInc/crewAI/pull/2106
+2907924502,Devin,crewAIInc/crewAI,0.0,0.0,진짜 미검증(일부),"[두 곳 중 한 곳만] 같은 비교 버그를 knowledge_storage와 rag_storage 두 곳에서 고쳤는데 테스트는 KnowledgeStorage만 확인. rag_storage 수정은 어떤 테스트도 안 지나감",https://github.com/crewAIInc/crewAI/pull/2316
+3116730116,Devin,crewAIInc/crewAI,57.14,57.14,진짜 미검증,"[설정값만 확인] 스트리밍 기능 추가. 테스트는 crew._stream_enabled 같은 속성과 이벤트 객체만 확인하고, 실제로 스트림 콜백을 호출하는 executor 줄은 실행 안 됨",https://github.com/crewAIInc/crewAI/pull/2952
+3023618353,Devin,crewAIInc/crewAI-tools,75.0,70.59,진짜 미검증(일부),"[핵심 분기 미실행] PR 목적이 'embedchain 없을 때도 동작'인데, 그 ImportError 분기는 측정 환경에 embedchain이 있어서 실행 안 됨. 나머지 바뀐 코드는 기존 테스트가 이미 덮음. after < before는 측정 잡음",https://github.com/crewAIInc/crewAI-tools/pull/292
+2981410778,Devin,crewAIInc/crewAI,27.27,0.0,측정 문제,"테스트가 바뀐 qwen 포맷 함수를 직접 호출하는데도 0% → 테스트가 실행되지 않았거나 수집 단계에서 실패한 것으로 보임 (vcr 마커). after < before",https://github.com/crewAIInc/crewAI/pull/2542
+2771538261,Devin,bespokelabsai/curator,21.74,21.74,측정 문제,"test_custom_pickler가 CustomPickler를 직접 테스트하는데 class 정의 줄까지 미실행 → 모듈 import 자체가 안 됨 (의존성 문제로 테스트 실패 추정)",https://github.com/bespokelabsai/curator/pull/305
+3274616080,OpenAI_Codex,stanford-crfm/levanter,18.18,18.18,측정 문제,"test_extract_new_tokens가 바뀐 메서드를 겨냥하지만 메서드 첫 줄부터 미실행 → 테스트 미실행 추정 (JAX 환경)",https://github.com/stanford-crfm/levanter/pull/1114
+3020641867,Devin,crewAIInc/crewAI-tools,75.19,28.97,측정 문제,"[측정 한계] 테스트가 subprocess로 'python -c import ...'를 실행해 확인 → 서브프로세스는 커버리지에 안 잡힘. after가 before보다 크게 낮음",https://github.com/crewAIInc/crewAI-tools/pull/287
+2802488198,Devin,crewAIInc/crewAI,56.25,52.0,판단 어려움,"테스트 파일 30여 개와 VCR 카세트를 함께 바꾼 대형 PR (LLM 인증 실패 시 멈춤 수정). 바뀐 줄 대부분은 LLM 초기화 분기. after < before",https://github.com/crewAIInc/crewAI/pull/1941
+3203760329,OpenAI_Codex,andrewm4894/anomstack,70.24,70.24,판단 어려움,"제목은 'Makefile 주석'이지만 테스트 20여 개를 함께 바꾼 대형 PR. 바뀐 코드 대부분은 기존 테스트가 이미 덮고, 놓친 줄은 여러 줄 수식의 이어진 줄·예외 분기",https://github.com/andrewm4894/anomstack/pull/164
