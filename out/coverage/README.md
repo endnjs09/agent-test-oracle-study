@@ -3,7 +3,7 @@
 우리 규칙 v2로 판정한 "테스트가 강해 보이나"(근거 0~2단계)와, SageSELab이 테스트를 실제로 돌려 잰 "바뀐 코드를 실행했나"(3단계 근사)를 PR 단위로 나란히 놓은 결과.
 
 - 스크립트: `src/aidev_pilot/aidev_step5_coverage.py`
-- 커버리지 출처: SageSELab, *Test Coverage of Agentic PRs* (ICSME 2026, arXiv 2607.18057) 재현 패키지
+- 커버리지 출처: SageSELab(Dipongkor et al.), *Test Coverage Analysis of Agentic Pull Requests* (arXiv:2607.18057, 2026) 재현 패키지
   `git clone --depth=1 https://github.com/SageSELab/Agentic-Pull-Request-Test-Coverage data/sage`
 - 실행: `uv run src/aidev_pilot/aidev_step5_coverage.py data/sage/python-pr-analysis`
 - 대상: 코드와 테스트를 함께 바꾼 Python 에이전트 PR 1,134개 (커버리지 측정된 것 960개), PR 생성 2024-12 ~ 2025-07
