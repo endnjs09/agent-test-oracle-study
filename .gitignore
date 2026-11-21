@@ -5,7 +5,9 @@ allsmoke/
 allsmoke_pkg/
 out/*.parquet
 out/review/review.html
+out/review2/review_blind.html
 __pycache__/
 *.zip
 *:Zone.Identifier
 out/pr_stage/pr_stage.csv
+*.parquet

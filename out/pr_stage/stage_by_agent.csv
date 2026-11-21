@@ -1,0 +1,9 @@
+﻿,all,all,all,all,merged,merged,merged,merged
+,n_prs,stage0_pct,stage1_pct,stage2_pct,n_prs,stage0_pct,stage1_pct,stage2_pct
+agent,,,,,,,,
+Claude_Code,172597,61.2,9.1,29.7,123837,62.4,9.4,28.2
+Copilot,98384,63.3,10.8,26.0,59614,60.7,11.6,27.6
+Cursor,12908,67.9,8.0,24.1,7475,67.7,7.5,24.8
+Devin,11219,67.9,8.2,23.9,6592,71.1,8.2,20.7
+Google_Jules,3457,64.8,10.9,24.3,2074,62.9,11.4,25.7
+OpenAI_Codex,62731,63.3,9.8,27.0,47185,66.2,9.8,24.0
