@@ -1,0 +1,11 @@
+﻿id,agent,repo,title,diff_coverage_before,diff_coverage_after,html_url
+3274616080,OpenAI_Codex,stanford-crfm/levanter,Use DecodeState for generation tracking,18.18,18.18,https://github.com/stanford-crfm/levanter/pull/1114
+3023618353,Devin,crewAIInc/crewAI-tools,Fix: Make embedchain optional to resolve browser-use compatibility (fixes #2702),75.0,70.59,https://github.com/crewAIInc/crewAI-tools/pull/292
+2802488198,Devin,crewAIInc/crewAI,fix: prevent kickoff hanging on LLM auth failures,56.25,52.0,https://github.com/crewAIInc/crewAI/pull/1941
+3020641867,Devin,crewAIInc/crewAI-tools,Fix #2687: Make FileWriterTool importable without embedchain,75.19,28.97,https://github.com/crewAIInc/crewAI-tools/pull/287
+2981410778,Devin,crewAIInc/crewAI,Fix #2541: Add support for multimodal content format in qwen2.5-vl model,27.27,0.0,https://github.com/crewAIInc/crewAI/pull/2542
+3203760329,OpenAI_Codex,andrewm4894/anomstack,Add helpful Makefile comments,70.24,70.24,https://github.com/andrewm4894/anomstack/pull/164
+2771538261,Devin,bespokelabsai/curator,Fix #229: Add cloudpickle support for type-annotated parse_func,21.74,21.74,https://github.com/bespokelabsai/curator/pull/305
+2847876982,Devin,crewAIInc/crewAI,fix: Remove extra backticks from hierarchical tool outputs,8.33,8.33,https://github.com/crewAIInc/crewAI/pull/2106
+2907924502,Devin,crewAIInc/crewAI,Fix issue #2315: Correct ChromaDB distance comparison in KnowledgeStorage.search(),0.0,0.0,https://github.com/crewAIInc/crewAI/pull/2316
+3116730116,Devin,crewAIInc/crewAI,Implement comprehensive streaming support for CrewAI,57.14,57.14,https://github.com/crewAIInc/crewAI/pull/2952
